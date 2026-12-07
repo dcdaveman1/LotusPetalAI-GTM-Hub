@@ -8,3 +8,6 @@ GitHub Pages.
 - The key in `index.html` is Supabase's public (publishable) key. It's meant to be in a browser: Storage
   rules, not the key, decide what anyone can do.
 - The source of truth is `upload-page/index.html` in `lotuspetal-gtm-data`; copy changes here to publish.
+
+
+https://dcdaveman1.github.io/LotusPetalAI-Lead-List-Ingest/
