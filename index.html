@@ -96,6 +96,13 @@ const sb = createClient(SUPABASE_URL, SUPABASE_KEY);
 const $ = (id) => document.getElementById(id);
 const show = (id) => ["signin", "app", "denied"].forEach((s) => $(s).classList.toggle("hidden", s !== id));
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+// When a list arrived: the report's received_at, else the UTC claim stamp in its stored name (processed/20261207T200402__...)
+const whenOf = (r) => {
+  let d = r.received_at ? new Date(r.received_at) : null;
+  const m = /\/(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})__/.exec(r.stored_as ?? "");
+  if ((!d || isNaN(d)) && m) d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +m[6]));
+  return d && !isNaN(d) ? d.toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "—";
+};
 let picked = [];
 
 async function route() {
@@ -177,7 +184,7 @@ async function loadReports() {
     const owner = r.owner_name ? `${esc(r.owner_name)}${r.assigned_by === "override" ? ' <span class="hint">chosen</span>'
       : r.assigned_by === "all_over_cap" ? ` <span class="hint">everyone over ${r.cap}; smallest backlog</span>` : ""}` : "–";
     return `<tr>
-      <td>${new Date(r.received_at).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}</td>
+      <td>${whenOf(r)}</td>
       <td>${esc(r.file)}${r.uploaded_by ? `<div class="hint">${esc(r.uploaded_by)}</div>` : ""}</td>
       <td><span class="pill ${r.outcome}">${label(r.outcome)}</span>${r.error ? `<div class="bad">${esc(r.error)}</div>` : ""}${r.note ? `<div class="hint">${esc(r.note)}</div>` : ""}
           ${problems ? `<details><summary>What to fix</summary><ul>${problems}</ul></details>` : ""}</td>
