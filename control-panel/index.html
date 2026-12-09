@@ -327,10 +327,10 @@ const group = (name, sub = "") => {
 function viewRules() {
   const rules = [...new Set(data.schedule.map((s) => s.rule))];
   return `
-  ${group("Dialing rules", "When a lead drops off its list segment (and, with the same numbers, a contact off the No Shows redial).")}
+  ${group("Dialing rules", "When a lead drops off its list segment. The No Shows redial has its own dial rule under Pipeline rules.")}
   ${group("Lead lists")}
   ${group("HubSpot updates")}
-  ${group("Pipeline rules", "Switches and the never-idle digest. The step-by-step schedule is below.")}
+  ${group("Pipeline rules", "Switches, the never-idle digest and the No Shows redial's dial rule. The step-by-step schedule is below.")}
   <section class="card"><h2>Pipeline rule schedule</h2>
     <p class="sub">Days count from when the card entered the stage. Reminders on a weekend go out Monday 9:00 ET. Changing a day re-times the steps already scheduled; you'll see how many would go out at once before it saves.</p>
     ${rules.map((r) => `
