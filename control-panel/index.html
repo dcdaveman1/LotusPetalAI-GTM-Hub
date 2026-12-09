@@ -33,6 +33,8 @@
     border: 1px solid var(--line); background: var(--surface); border-radius: 6px; padding: 5px 8px; }
   input[type=number] { width: 84px; }
   header { display: flex; align-items: center; gap: 12px; padding: 12px 20px; background: var(--surface); border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+  header .hub { color: var(--muted); text-decoration: none; font-size: 14px; }
+  header .hub:hover { color: var(--accent); }
   header h1 { font-size: 16px; margin: 0; font-weight: 650; }
   header .spacer { flex: 1; }
   header .meta { color: var(--muted); font-size: 12px; }
@@ -110,7 +112,7 @@
 
 <div id="app" class="hidden">
   <header>
-    <h1>LotusPetal GTM · Control panel</h1>
+    <a href="../" class="hub" title="GTM Hub home">GTM Hub</a><span class="muted" aria-hidden="true">/</span><h1>Control panel</h1>
     <span id="overall"></span>
     <span class="spacer"></span>
     <span class="meta" id="refreshed"></span>
@@ -148,7 +150,7 @@ const RULE_NAMES = { demo_no_show: "Demo No Show", pilot_no_show: "Pilot no show
 const KIND = { alert: "Reminder (Teams card + tasks)", exit: "Exit", record: "Recorded in the closed bucket", archive: "Off the board" };
 
 let data = null, tab = location.hash.slice(1) || "health";
-const TABS = [["health", "Health"], ["metrics", "Metrics"], ["rules", "Rules"], ["teams", "Teams"], ["log", "Change log & runs"], ["admins", "Admins"]];
+const TABS = [["health", "Health"], ["metrics", "Metrics"], ["rules", "Rules"], ["teams", "Teams"], ["log", "Change log & runs"], ["admins", "Access"]];
 
 function toast(text, isErr = false) {
   const t = $("toast"); t.textContent = text; t.className = isErr ? "err" : ""; t.style.display = "block";
@@ -406,6 +408,16 @@ function viewAdmins() {
     </tbody></table>
     <div class="row" style="margin-top:12px"><input type="email" id="newAdmin" placeholder="name@lotuspetal.ai" aria-label="Email of the new admin">
       <input type="text" id="newAdminName" placeholder="Name" aria-label="Name of the new admin"><button type="button" id="addAdmin">Add admin</button></div>
+  </section>
+  <section class="card"><h2>Who can see the dashboards</h2>
+    <p class="sub">The sales dashboards (SDRs, Lists, Pipeline) are read-only. Admins can always see them. Each viewer needs a Supabase login too: add the email here, then create the login (Supabase → Authentication → Add user, with Auto Confirm).</p>
+    <table><thead><tr><th>Email</th><th>Name</th><th>Login</th><th>Added</th><th></th></tr></thead><tbody>
+    ${(data.viewers ?? []).map((v) => `<tr><td>${esc(v.email)}</td><td>${esc(v.name)}</td>
+      <td>${v.has_login ? pill("ok").replace("Passing", "Can sign in") : pill("warn").replace("Warning", "No login yet")}</td><td class="small">${et(v.added_at)}</td>
+      <td>${v.is_admin ? '<span class="muted small">admin</span>' : `<button type="button" class="link" data-remove-viewer="${esc(v.email)}">Remove</button>`}</td></tr>`).join("")}
+    </tbody></table>
+    <div class="row" style="margin-top:12px"><input type="email" id="newViewer" placeholder="name@lotuspetal.ai" aria-label="Email of the new viewer">
+      <input type="text" id="newViewerName" placeholder="Name" aria-label="Name of the new viewer"><button type="button" id="addViewer">Add viewer</button></div>
   </section>`;
 }
 
@@ -472,6 +484,12 @@ $("view").addEventListener("click", async (e) => {
     act(() => api("run_health", { what: b.dataset.run }), (r) => r?.ok === false ? `Failed: ${r.error}` : "Done");
   } else if (b.id === "addAdmin") {
     act(() => api("set_admin", { email: $("newAdmin").value, name: $("newAdminName").value, add: true }), "Admin added");
+  } else if (b.id === "addViewer") {
+    act(() => api("set_viewer", { email: $("newViewer").value, name: $("newViewerName").value, add: true }),
+        (r) => r.has_login ? "Viewer added" : "Viewer added. They need a Supabase login before they can sign in.");
+  } else if (b.dataset.removeViewer) {
+    if (!confirm(`Remove ${b.dataset.removeViewer} from the dashboards?`)) return;
+    act(() => api("set_viewer", { email: b.dataset.removeViewer, add: false }), "Removed");
   } else if (b.dataset.removeAdmin) {
     if (!confirm(`Remove ${b.dataset.removeAdmin} as an admin?`)) return;
     act(() => api("set_admin", { email: b.dataset.removeAdmin, add: false }), "Removed");
