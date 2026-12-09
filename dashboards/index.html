@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>LotusPetal GTM · Dashboards</title>
+<style>
+  :root {
+    color-scheme: light;
+    --bg: #f6f6f4; --surface: #ffffff; --line: #e4e4e0; --grid: #ececea; --text: #191919; --muted: #666666;
+    --accent: #257de0; --accent-ink: #ffffff; --bar: #257de0;
+    --s1: #257de0; --s2: #f47230; --s3: #00b894; --s4: #f2a600; --s5: #ee7fac; --s6: #008a17; --s7: #6a4ce2; --s8: #ec4647;
+    --bad: #dc3c3d; --bad-bg: #fbe6e6;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      color-scheme: dark;
+      --bg: #111111; --surface: #191919; --line: #2c2c2c; --grid: #262626; --text: #efefef; --muted: #9c9c9c;
+      --accent: #338ced; --bar: #338ced;
+      --s1: #338ced; --s2: #e76624; --s3: #00a888; --s4: #d28e05; --s5: #e24d8b; --s6: #0aac23; --s7: #9887ef; --s8: #eb6263;
+      --bad: #eb6263; --bad-bg: #2e1717;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); }
+  button, input, select { font: inherit; color: inherit; }
+  button { cursor: pointer; border: 1px solid var(--line); background: var(--surface); border-radius: 6px; padding: 5px 11px; }
+  button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  button.link { border: 0; background: none; padding: 0; color: var(--accent); }
+  input[type=date], input[type=email], input[type=password], select {
+    border: 1px solid var(--line); background: var(--surface); border-radius: 6px; padding: 5px 8px; }
+  a { color: var(--accent); }
+  header { display: flex; align-items: center; gap: 12px; padding: 12px 20px; background: var(--surface); border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+  header .hub { color: var(--muted); text-decoration: none; font-size: 14px; }
+  header .hub:hover { color: var(--accent); }
+  header h1 { font-size: 16px; margin: 0; font-weight: 650; }
+  header .spacer { flex: 1; }
+  .meta { color: var(--muted); font-size: 12px; }
+  nav { display: flex; gap: 2px; padding: 0 20px; background: var(--surface); border-bottom: 1px solid var(--line); overflow-x: auto; }
+  nav button { border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: none; padding: 10px 12px; color: var(--muted); white-space: nowrap; }
+  nav button.on { color: var(--text); border-bottom-color: var(--accent); font-weight: 600; }
+  main { max-width: 1240px; margin: 0 auto; padding: 16px 20px 40px; }
+  .filters { display: flex; gap: 8px 14px; align-items: center; flex-wrap: wrap; background: var(--surface); border: 1px solid var(--line);
+             border-radius: 10px; padding: 10px 14px; margin-bottom: 16px; position: sticky; top: 0; z-index: 5; }
+  .filters label { font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 6px; }
+  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 7px; overflow: hidden; flex-wrap: wrap; }
+  .seg button { border: 0; border-radius: 0; border-right: 1px solid var(--line); padding: 5px 10px; background: var(--surface); }
+  .seg button:last-child { border-right: 0; }
+  .seg button.on { background: var(--accent); color: var(--accent-ink); }
+  .custom { display: inline-flex; gap: 6px; align-items: center; }
+  .range-note { font-size: 12px; color: var(--muted); }
+  section.card { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; margin-bottom: 16px; min-width: 0; }
+  section.card h2 { font-size: 15px; margin: 0 0 2px; }
+  section.card .sub { color: var(--muted); margin: 0 0 12px; font-size: 13px; }
+  .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(440px, 1fr)); gap: 0 16px; }
+  .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .between { justify-content: space-between; align-items: flex-start; }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 16px; }
+  .tile { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
+  .tile .n { font-size: 24px; font-weight: 650; font-variant-numeric: tabular-nums; }
+  .tile .l { color: var(--muted); font-size: 12px; }
+  .tile .d { color: var(--muted); font-size: 12px; margin-top: 2px; font-variant-numeric: tabular-nums; }
+  .scroll { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { text-align: left; color: var(--muted); font-weight: 500; padding: 6px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  td:first-child { white-space: nowrap; }
+  td { padding: 7px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  tr:last-child td { border-bottom: 0; }
+  tr.total td { font-weight: 600; border-top: 1px solid var(--line); }
+  .muted { color: var(--muted); }
+  .small { font-size: 12px; }
+  .chart { position: relative; }
+  .chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+  .chart text { fill: var(--muted); font-size: 11px; }
+  .tip { position: absolute; pointer-events: none; background: var(--text); color: var(--bg); font-size: 12px; padding: 6px 9px; border-radius: 6px;
+         white-space: nowrap; display: none; transform: translate(-50%, -105%); z-index: 4; line-height: 1.5; }
+  .hbar { display: grid; grid-template-columns: minmax(120px, 190px) 1fr minmax(120px, 170px); gap: 10px; align-items: center; margin: 6px 0; font-size: 13px; }
+  .hbar .track { height: 16px; }
+  .hbar .fill { height: 16px; background: var(--bar); border-radius: 0 4px 4px 0; min-width: 2px; }
+  .hbar .v { text-align: right; font-variant-numeric: tabular-nums; }
+  .stack { display: flex; height: 18px; gap: 2px; }
+  .stack span { display: block; height: 100%; min-width: 2px; }
+  .stack span:last-child { border-radius: 0 4px 4px 0; }
+  .legend { display: flex; gap: 6px 16px; flex-wrap: wrap; font-size: 12px; margin: 4px 0 10px; }
+  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
+  .metric-pick { margin-bottom: 8px; }
+  details summary { cursor: pointer; color: var(--accent); font-size: 12px; margin-top: 8px; }
+  .steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+  .step { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; }
+  .step .pct { font-size: 22px; font-weight: 650; font-variant-numeric: tabular-nums; }
+  .step .what { font-size: 12px; color: var(--muted); }
+  .empty { color: var(--muted); padding: 18px 0; text-align: center; }
+  #toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: var(--bad); color: #fff; padding: 9px 16px; border-radius: 8px; font-size: 13px; display: none; max-width: 90vw; z-index: 10; }
+  #login { max-width: 360px; margin: 12vh auto; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 26px; }
+  #login h1 { font-size: 18px; margin: 0 0 4px; }
+  #login label { display: block; font-size: 12px; color: var(--muted); margin: 14px 0 4px; }
+  #login input { width: 100%; padding: 8px 10px; }
+  #login button { width: 100%; margin-top: 18px; padding: 9px; }
+  .err-text { color: var(--bad); font-size: 13px; margin-top: 10px; min-height: 18px; }
+  .loading { opacity: .55; transition: opacity .1s; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+<div id="login" class="hidden">
+  <h1>GTM dashboards</h1>
+  <div class="muted small">LotusPetal AI · sign in with your Supabase login</div>
+  <form id="loginForm">
+    <label for="email">Email</label>
+    <input id="email" type="email" autocomplete="username" required>
+    <label for="password">Password</label>
+    <input id="password" type="password" autocomplete="current-password" required>
+    <button class="primary" type="submit">Sign in</button>
+    <div class="err-text" id="loginErr"></div>
+  </form>
+</div>
+
+<div id="app" class="hidden">
+  <header>
+    <a href="../" class="hub" title="GTM Hub home">GTM Hub</a><span class="muted" aria-hidden="true">/</span><h1>Dashboards</h1>
+    <span class="spacer"></span>
+    <span class="meta" id="synced"></span>
+    <button id="refresh" type="button">Refresh</button>
+    <span class="meta" id="who"></span>
+    <button id="signout" type="button" class="link">Sign out</button>
+  </header>
+  <nav id="tabs"></nav>
+  <main>
+    <div class="filters" id="filters"></div>
+    <div id="view"></div>
+  </main>
+</div>
+<div id="toast" role="alert"></div>
+
+<script type="module">
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
+
+const SUPABASE_URL = "https://kojbjhbrpqkrmhtdbnnq.supabase.co";
+const SUPABASE_KEY = "sb_publishable_WH3XbgduktPmzAe7eyGxwQ_4UZBqpRN";   // public by design; dashboard-api checks every request
+const sb = createClient(SUPABASE_URL, SUPABASE_KEY);
+
+// ---- helpers ------------------------------------------------------------------------------------------------------
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const fmt = (n) => n === null || n === undefined ? "–" : Number(n).toLocaleString("en-US");
+const pct = (n) => n === null || n === undefined ? "–" : `${n}%`;
+const money = (n) => !n ? "–" : "$" + Number(n).toLocaleString("en-US", { maximumFractionDigits: 0 });
+const ratio = (a, b) => b ? Math.round(1000 * a / b) / 10 : null;
+const sum = (rows, k) => rows.reduce((s, r) => s + Number(r[k] ?? 0), 0);
+const etDay = (iso) => !iso ? "–" : new Date(iso).toLocaleDateString("en-US", { timeZone: "America/New_York", month: "short", day: "numeric", year: "2-digit" });
+const ago = (iso) => {
+  if (!iso) return "never";
+  const m = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
+  return m < 1 ? "just now" : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`;
+};
+// plain calendar dates, YYYY-MM-DD, done in UTC so no time zone shifts them
+const D = (s) => new Date(s + "T00:00:00Z");
+const ds = (d) => d.toISOString().slice(0, 10);
+const addDays = (s, n) => { const d = D(s); d.setUTCDate(d.getUTCDate() + n); return ds(d); };
+const daysBetween = (a, b) => Math.round((D(b) - D(a)) / 86400000);
+const monday = (s) => { const d = D(s); return addDays(s, -((d.getUTCDay() + 6) % 7)); };
+const nice = (s) => D(s).toLocaleDateString("en-US", { timeZone: "UTC", month: "short", day: "numeric" });
+const niceY = (s) => D(s).toLocaleDateString("en-US", { timeZone: "UTC", month: "short", day: "numeric", year: "numeric" });
+
+const STAGE = { demo_scheduled: "Demo scheduled", demo_no_show: "Demo no-show", demo_completed: "Demo completed",
+  pilot_scheduled: "Pilot scheduled", pilot_no_show: "Pilot no-show", pilot_completed: "Pilot completed",
+  msa_sent: "MSA sent", closed_won: "Contract won", closed_lost: "Closed lost" };
+const LEAD_STAGES = ["Not dialed", "Attempting", "Reached", "Meeting booked", "Wrong number", "Unresponsive"];
+
+function toast(text) {
+  const t = $("toast"); t.textContent = text; t.style.display = "block";
+  clearTimeout(t._h); t._h = setTimeout(() => (t.style.display = "none"), 7000);
+}
+
+async function api(view, body = {}) {
+  const { data, error } = await sb.functions.invoke("dashboard-api", { body: { view, ...body } });
+  if (error) {
+    let m = error.message, status = error.context?.status;
+    try { const j = await error.context.json(); m = j.error ?? m; } catch (_) { /* keep the message */ }
+    const e = new Error(m); e.status = status; throw e;
+  }
+  return data;
+}
+
+// ---- state: tab and filters live in the URL, so a view can be bookmarked or shared ----------------------------------
+const TABS = [["sdrs", "SDRs"], ["lists", "Lists"], ["pipeline", "Pipeline"]];
+const PRESETS = [["today", "Today"], ["yesterday", "Yesterday"], ["7", "Last 7 days"], ["30", "Last 30 days"], ["90", "Last 90 days"],
+                 ["week", "This week"], ["month", "This month"], ["custom", "Custom"]];
+let meta = null;
+const cache = new Map();
+const state = { tab: "sdrs", sdr: "", list: "", range: { sdrs: "7", pipeline: "all" }, from: {}, to: {} };
+
+function readHash() {
+  const [t, q] = location.hash.slice(1).split("?");
+  state.tab = TABS.some(([k]) => k === t) ? t : "sdrs";
+  const p = new URLSearchParams(q ?? "");
+  state.sdr = p.get("sdr") ?? ""; state.list = p.get("list") ?? "";
+  if (p.get("range")) state.range[state.tab] = p.get("range");
+  if (p.get("from")) state.from[state.tab] = p.get("from");
+  if (p.get("to")) state.to[state.tab] = p.get("to");
+}
+function writeHash() {
+  const p = new URLSearchParams();
+  if (state.sdr) p.set("sdr", state.sdr);
+  if (state.list) p.set("list", state.list);
+  if (state.tab !== "lists") {
+    const r = state.range[state.tab]; p.set("range", r);
+    if (r === "custom") { p.set("from", state.from[state.tab] ?? ""); p.set("to", state.to[state.tab] ?? ""); }
+  }
+  const h = `#${state.tab}${p.toString() ? "?" + p : ""}`;
+  if (location.hash !== h) history.replaceState(null, "", h);
+}
+
+// the dates a preset means, from today's date in Eastern time
+function window_(tab) {
+  const today = meta.today, r = state.range[tab];
+  switch (r) {
+    case "all": return null;
+    case "today": return [today, today];
+    case "yesterday": return [addDays(today, -1), addDays(today, -1)];
+    case "week": return [monday(today), today];
+    case "month": return [today.slice(0, 8) + "01", today];
+    case "custom": {
+      const f = state.from[tab] ?? addDays(today, -6), t = state.to[tab] ?? today;
+      return f <= t ? [f, t] : [t, f];
+    }
+    default: return [addDays(today, -(Number(r) - 1)), today];
+  }
+}
+const rangeText = (w) => !w ? "all time" : w[0] === w[1] ? niceY(w[0]) : `${nice(w[0])} – ${niceY(w[1])} (${daysBetween(w[0], w[1]) + 1} days)`;
+
+// ---- boot ---------------------------------------------------------------------------------------------------------
+function showLogin(msg = "") { $("app").classList.add("hidden"); $("login").classList.remove("hidden"); $("loginErr").textContent = msg; }
+
+async function start() {
+  try {
+    meta = await api("meta");
+  } catch (e) {
+    if (e.status === 401 || e.status === 403) { await sb.auth.signOut(); showLogin(e.status === 403 ? `${e.message}. Ask David Choi to add you.` : ""); return; }
+    toast(e.message); return;
+  }
+  $("login").classList.add("hidden"); $("app").classList.remove("hidden");
+  $("who").textContent = meta.me;
+  $("synced").textContent = `HubSpot data synced ${ago(meta.synced_at)}`;
+  readHash();
+  show();
+}
+
+$("loginForm").addEventListener("submit", async (ev) => {
+  ev.preventDefault();
+  $("loginErr").textContent = "";
+  const { error } = await sb.auth.signInWithPassword({ email: $("email").value.trim(), password: $("password").value });
+  if (error) { $("loginErr").textContent = error.message; return; }
+  start();
+});
+$("signout").addEventListener("click", async () => { await sb.auth.signOut(); cache.clear(); showLogin(); });
+$("refresh").addEventListener("click", async () => { cache.clear(); meta = await api("meta").catch(() => meta); $("synced").textContent = `HubSpot data synced ${ago(meta.synced_at)}`; show(); });
+let rz; window.addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(() => meta && !$("app").classList.contains("hidden") && show(), 250); });
+window.addEventListener("hashchange", () => { if (meta) { readHash(); show(); } });
+
+// ---- filters ------------------------------------------------------------------------------------------------------
+function renderFilters() {
+  const lists = meta.lists.filter((l) => !state.sdr || l.sdr === state.sdr);
+  const hasRange = state.tab !== "lists";
+  const r = state.range[state.tab], w = hasRange ? window_(state.tab) : null;
+  const presets = state.tab === "pipeline" ? [["all", "All time"], ...PRESETS.filter(([k]) => !["today", "yesterday"].includes(k))] : PRESETS;
+  $("filters").innerHTML = `
+    <label>SDR <select id="fSdr"><option value="">All SDRs</option>${meta.sdrs.map((s) => `<option ${s === state.sdr ? "selected" : ""}>${esc(s)}</option>`).join("")}</select></label>
+    <label>List <select id="fList"><option value="">All lists</option>${lists.map((l) => `<option value="${esc(l.list_id)}" ${String(l.list_id) === state.list ? "selected" : ""}>${esc(l.list_name ?? l.list_id)}</option>`).join("")}</select></label>
+    ${hasRange ? `
+      <span class="range-note">${state.tab === "pipeline" ? "Deals booked" : "Dates"}</span>
+      <div class="seg" role="group" aria-label="Date range">${presets.map(([k, l]) => `<button type="button" data-range="${k}" class="${k === r ? "on" : ""}" aria-pressed="${k === r}">${l}</button>`).join("")}</div>
+      ${r === "custom" ? `<span class="custom"><input type="date" id="fFrom" value="${w[0]}" max="${meta.today}" aria-label="From">
+        <span class="muted">to</span><input type="date" id="fTo" value="${w[1]}" max="${meta.today}" aria-label="To"></span>` : ""}
+      <span class="range-note">${rangeText(w)}</span>` : `<span class="range-note">All time, as each list has been worked since it was delivered</span>`}`;
+  $("fSdr").onchange = (e) => { state.sdr = e.target.value; if (state.list && !meta.lists.some((l) => String(l.list_id) === state.list && (!state.sdr || l.sdr === state.sdr))) state.list = ""; show(); };
+  $("fList").onchange = (e) => { state.list = e.target.value; show(); };
+  $("filters").querySelectorAll("[data-range]").forEach((b) => b.onclick = () => {
+    const k = b.dataset.range;
+    if (k === "custom" && state.range[state.tab] !== "custom") { const cur = window_(state.tab) ?? [addDays(meta.today, -29), meta.today]; state.from[state.tab] = cur[0]; state.to[state.tab] = cur[1]; }
+    state.range[state.tab] = k; show();
+  });
+  const setCustom = () => { if ($("fFrom").value && $("fTo").value) { state.from[state.tab] = $("fFrom").value; state.to[state.tab] = $("fTo").value; show(); } };
+  if ($("fFrom")) { $("fFrom").onchange = setCustom; $("fTo").onchange = setCustom; }
+}
+
+async function fetchView(view, body) {
+  const key = JSON.stringify([view, body]);
+  if (!cache.has(key)) cache.set(key, api(view, body).catch((e) => { cache.delete(key); throw e; }));
+  return cache.get(key);
+}
+
+let seq = 0;
+async function show() {
+  writeHash();
+  $("tabs").innerHTML = TABS.map(([k, l]) => `<button type="button" data-tab="${k}" class="${k === state.tab ? "on" : ""}">${l}</button>`).join("");
+  $("tabs").querySelectorAll("[data-tab]").forEach((b) => b.onclick = () => { state.tab = b.dataset.tab; show(); });
+  renderFilters();
+  const my = ++seq, v = $("view");
+  v.classList.add("loading");
+  if (!v.innerHTML) v.innerHTML = `<div class="empty">Loading…</div>`;
+  const f = { sdr: state.sdr || undefined, list_id: state.list || undefined };
+  try {
+    let html, after = () => {};
+    if (state.tab === "sdrs") {
+      const w = window_("sdrs"), n = daysBetween(w[0], w[1]) + 1;
+      const [cur, prev] = await Promise.all([fetchView("sdrs", { ...f, from: w[0], to: w[1] }),
+                                             fetchView("sdrs", { ...f, from: addDays(w[0], -n), to: addDays(w[0], -1) })]);
+      [html, after] = viewSdrs(cur, prev, w);
+    } else if (state.tab === "lists") {
+      [html, after] = viewLists(await fetchView("lists", f));
+    } else {
+      const w = window_("pipeline");
+      [html, after] = viewPipeline(await fetchView("pipeline", { ...f, from: w?.[0], to: w?.[1] }), w);
+    }
+    if (my !== seq) return;
+    v.innerHTML = html; after();
+  } catch (e) {
+    if (my !== seq) return;
+    if (e.status === 401) { await sb.auth.signOut(); showLogin("Your session ended. Sign in again."); return; }
+    v.innerHTML = `<div class="empty">Couldn't load this view: ${esc(e.message)}</div>`;
+  } finally { if (my === seq) v.classList.remove("loading"); }
+}
+
+// ---- charts -------------------------------------------------------------------------------------------------------
+// color follows the SDR (their place in the full SDR list), never their rank in the current view
+const sdrColor = (s) => `var(--s${(Math.max(0, meta.sdrs.indexOf(s)) % 8) + 1})`;
+
+function attachTip(box, targets, html) {
+  const tip = box.querySelector(".tip");
+  targets.forEach((t, i) => {
+    const on = () => { tip.innerHTML = html(i); tip.style.display = "block";
+      const r = t.getBoundingClientRect(), b = box.getBoundingClientRect();
+      tip.style.left = Math.min(Math.max(r.left - b.left + r.width / 2, 80), b.width - 80) + "px"; tip.style.top = (r.top - b.top) + "px"; };
+    t.addEventListener("mouseenter", on); t.addEventListener("focus", on);
+    t.addEventListener("mouseleave", () => (tip.style.display = "none")); t.addEventListener("blur", () => (tip.style.display = "none"));
+  });
+}
+
+// vertical bars. groups: [{label, values:[{key, value, color}]}]; one value per group = single series
+function barChart(el, groups, { tip, height = 220 } = {}) {
+  if (!el) return;
+  const W = Math.max(320, Math.round(el.clientWidth || 900)), H = height, L = 40, B = 26, T = 8, n = groups.length, per = Math.max(1, ...groups.map((g) => g.values.length));
+  const max = Math.max(1, ...groups.flatMap((g) => g.values.map((v) => v.value)));
+  const step = max <= 5 ? 1 : Math.pow(10, Math.floor(Math.log10(max))) * (max / Math.pow(10, Math.floor(Math.log10(max))) > 5 ? 2 : max / Math.pow(10, Math.floor(Math.log10(max))) > 2 ? 1 : 0.5);
+  const top = Math.ceil(max / step) * step, y = (v) => T + (H - T - B) * (1 - v / top);
+  const slot = (W - L) / n, gw = Math.min(slot * 0.72, 22 * per + 2 * (per - 1)), bw = (gw - 2 * (per - 1)) / per;
+  const labelEvery = Math.ceil(n / Math.floor((W - L) / 54));
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img">`;
+  for (let v = 0; v <= top + 1e-9; v += step) s += `<line x1="${L}" x2="${W}" y1="${y(v)}" y2="${y(v)}" stroke="var(--grid)" stroke-width="1"/><text x="${L - 6}" y="${y(v) + 4}" text-anchor="end">${fmt(Math.round(v * 10) / 10)}</text>`;
+  groups.forEach((g, i) => {
+    const x0 = L + slot * i + (slot - gw) / 2;
+    g.values.forEach((v, j) => {
+      const x = x0 + j * (bw + 2), h = Math.max(0, y(0) - y(v.value)), r = Math.min(4, bw / 2, h);
+      if (h > 0) s += `<path d="M${x},${y(0)} v${-(h - r)} q0,${-r} ${r},${-r} h${bw - 2 * r} q${r},0 ${r},${r} v${h - r} z" fill="${v.color ?? "var(--bar)"}"/>`;
+    });
+    s += `<rect class="hit" x="${L + slot * i}" y="${T}" width="${slot}" height="${H - T - B}" fill="transparent" tabindex="0"/>`;
+    if (i % labelEvery === 0) s += `<text x="${x0 + gw / 2}" y="${H - 8}" text-anchor="middle">${esc(g.label)}</text>`;
+  });
+  s += `<line x1="${L}" x2="${W}" y1="${y(0)}" y2="${y(0)}" stroke="var(--line)" stroke-width="1"/></svg><div class="tip"></div>`;
+  el.innerHTML = s;
+  if (tip) attachTip(el, [...el.querySelectorAll(".hit")], tip);
+}
+
+const hbars = (rows, { label, value, show, note }) => {
+  const max = Math.max(1, ...rows.map(value));
+  return rows.map((r) => `<div class="hbar"><div>${label(r)}</div><div class="track"><div class="fill" style="width:${value(r) / max * 100}%"></div></div>
+    <div class="v">${show ? show(r) : fmt(value(r))}${note ? ` <span class="muted small">${note(r)}</span>` : ""}</div></div>`).join("");
+};
+
+function delta(cur, prev, n) {
+  if (prev === null || prev === undefined || cur === null || cur === undefined) return "";
+  if (!prev && !cur) return `<div class="d">same as the previous ${n} days</div>`;
+  if (!prev) return `<div class="d">▲ from 0, previous ${n} days</div>`;
+  const d = Math.round((cur - prev) / prev * 100);
+  return `<div class="d">${d === 0 ? "=" : d > 0 ? "▲" : "▼"} ${Math.abs(d)}% vs previous ${n} day${n > 1 ? "s" : ""} (${fmt(prev)})</div>`;
+}
+
+// ---- SDRs ---------------------------------------------------------------------------------------------------------
+let sdrMetric = "dials";
+const METRICS = [["dials", "Dials"], ["connects", "Connects"], ["conversations", "Conversations"], ["meetings_booked", "Meetings booked"]];
+
+function viewSdrs(d, prev, w) {
+  const n = daysBetween(w[0], w[1]) + 1, sc = d.scorecard, ps = prev.scorecard;
+  const T = (k) => sum(sc, k), P = (k) => sum(ps, k);
+  const held = T("demos_held"), outc = T("with_outcome");
+  const tile = (val, label, k, show = fmt) => `<div class="tile"><div class="n">${show(val)}</div><div class="l">${label}</div>${k ? delta(T(k), P(k), n) : ""}</div>`;
+  const html = `
+  <div class="tiles">
+    ${tile(T("dials"), "Dials", "dials")}
+    ${tile(T("connects"), `Connects · ${pct(ratio(T("connects"), T("dials")))} of dials`, "connects")}
+    ${tile(T("conversations"), "Conversations", "conversations")}
+    ${tile(T("meetings_booked"), `Meetings booked · ${ratio(T("meetings_booked"), T("dials")) ?? "–"} per 100 dials`, "meetings_booked")}
+    ${tile(held, "Demos held", "demos_held")}
+    ${tile(ratio(held, outc), `Show rate · ${fmt(held)} of ${fmt(outc)} demos due`, null, pct)}
+  </div>
+  <section class="card">
+    <div class="row between"><div><h2>${n > 62 ? "Weekly" : "Daily"} activity</h2>
+      <p class="sub">${n > 62 ? "Weeks start Monday." : "By call date, Eastern time."} Hover a bar for each SDR's numbers.</p></div>
+      <div class="seg metric-pick" role="group" aria-label="Metric">${METRICS.map(([k, l]) => `<button type="button" data-metric="${k}" class="${k === sdrMetric ? "on" : ""}">${l}</button>`).join("")}</div></div>
+    <div class="chart" id="actChart"></div>
+    <details><summary>Show as a table</summary><div class="scroll" id="actTable"></div></details>
+  </section>
+  <section class="card"><h2>SDR scorecard</h2>
+    <p class="sub">Calling numbers by call date. Demos held, no-shows, pilots and wins count on the day they happened, so a meeting booked in this range may be held in a later one.</p>
+    ${sc.length ? `<div class="scroll"><table><thead><tr><th>SDR</th><th class="num">Dialing days</th><th class="num">Dials</th><th class="num">Dials / day</th><th class="num">Connects</th><th class="num">Connect %</th>
+      <th class="num">Conversations</th><th class="num">Meetings booked</th><th class="num">Per 100 dials</th><th class="num">Demos held</th><th class="num">No-shows</th><th class="num">Show rate</th>
+      <th class="num">Pilots</th><th class="num">Wins</th><th class="num">Won ACV</th></tr></thead><tbody>
+      ${sc.map((r) => `<tr><td><i style="display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:6px;background:${sdrColor(r.sdr)}"></i>${esc(r.sdr)}</td>
+        <td class="num">${fmt(r.dialing_days)}</td><td class="num">${fmt(r.dials)}</td><td class="num">${fmt(r.dials_per_day)}</td><td class="num">${fmt(r.connects)}</td><td class="num">${pct(r.connect_rate_pct)}</td>
+        <td class="num">${fmt(r.conversations)}</td><td class="num">${fmt(r.meetings_booked)}</td><td class="num">${fmt(r.meetings_per_100_dials)}</td><td class="num">${fmt(r.demos_held)}</td>
+        <td class="num">${fmt(r.no_shows)}</td><td class="num">${pct(r.show_rate_pct)}</td><td class="num">${fmt(r.pilots)}</td><td class="num">${fmt(r.wins)}</td><td class="num">${money(r.won_acv)}</td></tr>`).join("")}
+      ${sc.length > 1 ? `<tr class="total"><td>All SDRs</td><td class="num"></td><td class="num">${fmt(T("dials"))}</td><td class="num"></td><td class="num">${fmt(T("connects"))}</td><td class="num">${pct(ratio(T("connects"), T("dials")))}</td>
+        <td class="num">${fmt(T("conversations"))}</td><td class="num">${fmt(T("meetings_booked"))}</td><td class="num">${fmt(ratio(T("meetings_booked"), T("dials")))}</td><td class="num">${fmt(held)}</td>
+        <td class="num">${fmt(T("no_shows"))}</td><td class="num">${pct(ratio(held, outc))}</td><td class="num">${fmt(T("pilots"))}</td><td class="num">${fmt(T("wins"))}</td><td class="num">${money(T("won_acv"))}</td></tr>` : ""}
+      </tbody></table></div>` : `<div class="empty">No calls in this range.</div>`}
+  </section>
+  <div class="grid2">
+    <section class="card"><h2>Meetings booked per week</h2><p class="sub">Weeks start Monday; the first and last week may be partial.</p>
+      ${sc.length > 1 ? `<div class="legend">${sc.map((r) => `<span><i style="background:${sdrColor(r.sdr)}"></i>${esc(r.sdr)}</span>`).join("")}</div>` : ""}
+      <div class="chart" id="wkChart"></div>
+      <details><summary>Show as a table</summary><table id="wkTable"></table></details></section>
+    <section class="card"><h2>SDR by list</h2><p class="sub">Calls in this range, by the list the lead came from.</p>
+      ${d.by_list.length ? `<div class="scroll"><table><thead><tr><th>SDR</th><th>List</th><th class="num">Dials</th><th class="num">Connects</th><th class="num">Connect %</th><th class="num">Conv.</th><th class="num">Meetings</th></tr></thead><tbody>
+      ${d.by_list.map((r) => `<tr><td>${esc(r.sdr)}</td><td>${esc(r.list_name ?? r.list_id ?? "No list")}</td><td class="num">${fmt(r.dials)}</td><td class="num">${fmt(r.connects)}</td>
+        <td class="num">${pct(r.connect_rate_pct)}</td><td class="num">${fmt(r.conversations)}</td><td class="num">${fmt(r.meetings_booked)}</td></tr>`).join("")}
+      </tbody></table></div>` : `<div class="empty">No calls in this range.</div>`}</section>
+  </div>`;
+
+  const after = () => {
+    const draw = () => {
+      // every day (or week) in the range, zeros included
+      const weekly = n > 62, keys = [];
+      for (let k = weekly ? monday(w[0]) : w[0]; k <= w[1]; k = addDays(k, weekly ? 7 : 1)) keys.push(k);
+      const sdrs = [...new Set(d.daily.map((r) => r.sdr))].sort((a, b) => meta.sdrs.indexOf(a) - meta.sdrs.indexOf(b));
+      const cell = new Map();
+      d.daily.forEach((r) => { const k = (weekly ? monday(r.day) : r.day) + "|" + r.sdr, c = cell.get(k) ?? { dials: 0, connects: 0, conversations: 0, meetings_booked: 0 };
+        METRICS.forEach(([m]) => (c[m] += r[m])); cell.set(k, c); });
+      const get = (k, s, m) => cell.get(k + "|" + s)?.[m] ?? 0;
+      const label = METRICS.find(([k]) => k === sdrMetric)[1];
+      const groups = keys.map((k) => ({ label: weekly ? nice(k) : (n > 14 ? nice(k) : D(k).toLocaleDateString("en-US", { timeZone: "UTC", weekday: "short", day: "numeric" })),
+        values: [{ value: sdrs.reduce((s, x) => s + get(k, x, sdrMetric), 0) }] }));
+      barChart($("actChart"), groups, { tip: (i) => `<b>${weekly ? "Week of " : ""}${niceY(keys[i])}</b><br>${label}: <b>${fmt(groups[i].values[0].value)}</b>` +
+        (sdrs.length > 1 ? sdrs.map((x) => `<br>${esc(x)}: ${fmt(get(keys[i], x, sdrMetric))}`).join("") : "") });
+      $("actTable").innerHTML = `<table><thead><tr><th>${weekly ? "Week of" : "Day"}</th>${METRICS.map(([, l]) => `<th class="num">${l}</th>`).join("")}</tr></thead><tbody>
+        ${keys.map((k) => `<tr><td>${niceY(k)}</td>${METRICS.map(([m]) => `<td class="num">${fmt(sdrs.reduce((s, x) => s + get(k, x, m), 0))}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
+      document.querySelectorAll("[data-metric]").forEach((b) => b.classList.toggle("on", b.dataset.metric === sdrMetric));
+    };
+    document.querySelectorAll("[data-metric]").forEach((b) => b.onclick = () => { sdrMetric = b.dataset.metric; draw(); });
+    draw();
+    // meetings per week, one bar per SDR
+    const weeks = []; for (let k = monday(w[0]); k <= w[1]; k = addDays(k, 7)) weeks.push(k);
+    const sdrs = sc.map((r) => r.sdr).sort((a, b) => meta.sdrs.indexOf(a) - meta.sdrs.indexOf(b));
+    const wk = new Map(d.weekly.map((r) => [r.week + "|" + r.sdr, r.meetings_booked]));
+    const groups = weeks.map((k) => ({ label: nice(k), values: sdrs.map((s) => ({ value: wk.get(k + "|" + s) ?? 0, color: sdrs.length > 1 ? sdrColor(s) : undefined })) }));
+    barChart($("wkChart"), groups, { height: 200, tip: (i) => `<b>Week of ${niceY(weeks[i])}</b>` + sdrs.map((s, j) => `<br>${esc(s)}: ${fmt(groups[i].values[j].value)}`).join("") });
+    $("wkTable").innerHTML = `<thead><tr><th>Week of</th>${sdrs.map((s) => `<th class="num">${esc(s)}</th>`).join("")}</tr></thead><tbody>
+      ${weeks.map((k, i) => `<tr><td>${niceY(k)}</td>${groups[i].values.map((v) => `<td class="num">${fmt(v.value)}</td>`).join("")}</tr>`).join("")}</tbody>`;
+  };
+  return [html, after];
+}
+
+// ---- Lists --------------------------------------------------------------------------------------------------------
+function viewLists(d) {
+  const sb_ = d.scoreboard;
+  if (!sb_.length) return [`<section class="card"><div class="empty">No lists match these filters.</div></section>`, () => {}];
+  const T = (k) => sum(sb_, k);
+  const stagesPresent = [...new Set(d.stages.map((s) => s.stage))];
+  const stageOrder = [...LEAD_STAGES.filter((s) => stagesPresent.includes(s)), ...stagesPresent.filter((s) => !LEAD_STAGES.includes(s))];
+  const stageColor = (s) => `var(--s${(Math.max(0, [...LEAD_STAGES, ...stagesPresent.filter((x) => !LEAD_STAGES.includes(x))].indexOf(s)) % 8) + 1})`;
+  const byList = new Map();
+  d.stages.forEach((s) => { const k = String(s.list_id); const e = byList.get(k) ?? { name: s.list_name ?? s.list_id, total: 0, by: {} }; e.by[s.stage] = s.leads; e.total += s.leads; byList.set(k, e); });
+  const funnel = d.funnel, f0 = funnel[0].count;
+  const p100 = sb_.filter((l) => l.dials > 0).sort((a, b) => b.meetings_per_100_dials - a.meetings_per_100_dials);
+  const html = `
+  <div class="tiles">
+    <div class="tile"><div class="n">${fmt(sb_.length)}</div><div class="l">Lists</div></div>
+    <div class="tile"><div class="n">${fmt(T("leads"))}</div><div class="l">Leads delivered</div></div>
+    <div class="tile"><div class="n">${pct(ratio(T("leads_dialed"), T("leads")))}</div><div class="l">Of leads dialed (${fmt(T("leads_dialed"))})</div></div>
+    <div class="tile"><div class="n">${pct(ratio(T("leads_connected"), T("leads_dialed")))}</div><div class="l">Of dialed leads connected</div></div>
+    <div class="tile"><div class="n">${fmt(T("meetings_booked"))}</div><div class="l">Meetings booked · ${fmt(ratio(T("meetings_booked"), T("dials")))} per 100 dials</div></div>
+    <div class="tile"><div class="n">${fmt(T("wins"))}</div><div class="l">Contracts won · ${money(T("won_acv"))}</div></div>
+  </div>
+  <div class="grid2">
+    <section class="card"><h2>List funnel</h2><p class="sub">${state.list ? "This list" : "All lists shown"}, from delivery to a signed contract. The note is the share of the step before.</p>
+      ${hbars(funnel, { label: (r) => esc(r.step), value: (r) => r.count,
+         note: (r) => { const i = funnel.indexOf(r); return i === 0 ? "" : `${pct(ratio(r.count, funnel[i - 1].count))} · ${pct(ratio(r.count, f0))} of leads`; } })}</section>
+    <section class="card"><h2>Meetings per 100 dials, by list</h2><p class="sub">Lists that have been dialed. Dials in the note.</p>
+      ${p100.length ? hbars(p100, { label: (r) => esc(r.list_name ?? r.list_id), value: (r) => r.meetings_per_100_dials ?? 0, show: (r) => fmt(r.meetings_per_100_dials), note: (r) => `${fmt(r.dials)} dials` }) : `<div class="empty">No list has been dialed yet.</div>`}</section>
+  </div>
+  <section class="card"><h2>Where each list's leads stand</h2><p class="sub">Every lead's furthest step today. Hover a bar for the counts.</p>
+    <div class="legend">${stageOrder.map((s) => `<span><i style="background:${stageColor(s)}"></i>${esc(s)}</span>`).join("")}</div>
+    <div class="chart" id="stageBox">${[...byList].map(([k, e]) => `<div class="hbar"><div>${esc(e.name)}</div>
+      <div class="stack hit" tabindex="0" data-k="${esc(k)}">${stageOrder.filter((s) => e.by[s]).map((s) => `<span style="width:${e.by[s] / e.total * 100}%;background:${stageColor(s)}"></span>`).join("")}</div>
+      <div class="v">${fmt(e.total)} <span class="muted small">leads</span></div></div>`).join("")}<div class="tip"></div></div>
+    <details><summary>Show as a table</summary><div class="scroll"><table><thead><tr><th>List</th>${stageOrder.map((s) => `<th class="num">${esc(s)}</th>`).join("")}<th class="num">Total</th></tr></thead><tbody>
+      ${[...byList].map(([, e]) => `<tr><td>${esc(e.name)}</td>${stageOrder.map((s) => `<td class="num">${fmt(e.by[s] ?? 0)}</td>`).join("")}<td class="num">${fmt(e.total)}</td></tr>`).join("")}</tbody></table></div></details>
+  </section>
+  <section class="card"><h2>List scoreboard</h2><p class="sub">Newest list first. Unresponsive leads have been dropped after the no-answer rule.</p>
+    <div class="scroll"><table><thead><tr><th>List</th><th>SDR</th><th>Delivered</th><th class="num">Leads</th><th class="num">Dialed</th><th class="num">Dials</th><th class="num">Connected</th>
+      <th class="num">Connect %</th><th class="num">Conv.</th><th class="num">Meetings</th><th class="num">Meeting %</th><th class="num">Per 100 dials</th><th class="num">Held</th><th class="num">No-shows</th>
+      <th class="num">Show rate</th><th class="num">Pilots</th><th class="num">MSAs</th><th class="num">Wins</th><th class="num">Won ACV</th><th class="num">Unresponsive</th></tr></thead><tbody>
+    ${sb_.map((l) => `<tr><td>${esc(l.list_name ?? l.list_id)}</td><td>${esc(l.sdr)}</td><td class="small">${l.delivered_on ? niceY(l.delivered_on) : "–"}</td><td class="num">${fmt(l.leads)}</td>
+      <td class="num">${fmt(l.leads_dialed)} <span class="muted small">${pct(l.pct_dialed)}</span></td><td class="num">${fmt(l.dials)}</td><td class="num">${fmt(l.leads_connected)}</td><td class="num">${pct(l.connect_rate_pct)}</td>
+      <td class="num">${fmt(l.conversations)}</td><td class="num">${fmt(l.meetings_booked)}</td><td class="num">${pct(l.meeting_rate_pct)}</td><td class="num">${fmt(l.meetings_per_100_dials)}</td>
+      <td class="num">${fmt(l.meetings_held)}</td><td class="num">${fmt(l.no_shows)}</td><td class="num">${pct(l.show_rate_pct)}</td><td class="num">${fmt(l.pilots_scheduled)}</td>
+      <td class="num">${fmt(l.msas_sent)}</td><td class="num">${fmt(l.wins)}</td><td class="num">${money(l.won_acv)}</td><td class="num">${fmt(l.unresponsive_leads)}</td></tr>`).join("")}
+    </tbody></table></div></section>`;
+  const after = () => {
+    const box = $("stageBox"); if (!box) return;
+    const bars = [...box.querySelectorAll(".hit")];
+    attachTip(box, bars, (i) => { const e = byList.get(bars[i].dataset.k);
+      return `<b>${esc(e.name)}</b>` + stageOrder.filter((s) => e.by[s]).map((s) => `<br>${esc(s)}: ${fmt(e.by[s])} (${pct(ratio(e.by[s], e.total))})`).join(""); });
+  };
+  return [html, after];
+}
+
+// ---- Pipeline -----------------------------------------------------------------------------------------------------
+function viewPipeline(d, w) {
+  const t = d.totals;
+  if (!t.booked) return [`<section class="card"><div class="empty">No deals ${w ? "booked in this range" : "yet"} for these filters.</div></section>`, () => {}];
+  const openDeals = sum(d.open_by_stage, "deals"), openAcv = sum(d.open_by_stage, "acv");
+  const reach = d.reach, r0 = reach[0].count;
+  const convTable = (rows, key, head) => `<div class="scroll"><table><thead><tr><th>${head}</th><th class="num">Booked</th><th class="num">Held</th><th class="num">No-shows</th>
+      <th class="num">Show rate</th><th class="num">Pilot</th><th class="num">Held → pilot</th><th class="num">MSA</th><th class="num">Pilot → MSA</th><th class="num">Won</th><th class="num">MSA → won</th><th class="num">Booked → won</th></tr></thead><tbody>
+    ${rows.map((r) => `<tr><td>${esc(key === "list_id" ? (r.list_name ?? r.list_id) : r[key])}</td><td class="num">${fmt(r.booked)}</td><td class="num">${fmt(r.held)}</td><td class="num">${fmt(r.no_shows)}</td>
+      <td class="num">${pct(r.show_rate_pct)}</td><td class="num">${fmt(r.pilot)}</td><td class="num">${pct(r.pilot_rate_pct)}</td><td class="num">${fmt(r.msa)}</td><td class="num">${pct(r.msa_rate_pct)}</td>
+      <td class="num">${fmt(r.won)}</td><td class="num">${pct(r.win_rate_pct)}</td><td class="num">${pct(r.booked_to_won_pct)}</td></tr>`).join("")}</tbody></table></div>`;
+  const html = `
+  <div class="tiles">
+    <div class="tile"><div class="n">${fmt(t.booked)}</div><div class="l">Deals booked ${w ? "in range" : "(all time)"}</div></div>
+    <div class="tile"><div class="n">${pct(t.show_rate_pct)}</div><div class="l">Demo show rate · ${fmt(t.held)} held, ${fmt(t.no_shows)} no-show${t.no_shows === 1 ? "" : "s"}</div></div>
+    <div class="tile"><div class="n">${fmt(t.awaiting_demo)}</div><div class="l">Demos still to happen</div></div>
+    <div class="tile"><div class="n">${fmt(openDeals)}</div><div class="l">Open deals${openAcv ? ` · ${money(openAcv)} ACV` : ""}</div></div>
+    <div class="tile"><div class="n">${fmt(t.won)}</div><div class="l">Contracts won${t.won_acv ? ` · ${money(t.won_acv)}` : ""}</div></div>
+    <div class="tile"><div class="n">${fmt(t.lost)}</div><div class="l">Closed lost</div></div>
+  </div>
+  <section class="card"><h2>Conversion, stage to stage</h2>
+    <p class="sub">Each step's share of the deals that reached the step before it. A deal that skipped a stage counts as having passed it. Show rate leaves out demos that haven't happened yet.</p>
+    <div class="steps">${d.steps.map((s) => `<div class="step"><div class="pct">${pct(s.pct)}</div><div><b>${esc(s.from)} → ${esc(s.to)}</b></div>
+      <div class="what">${fmt(s.n)} of ${fmt(s.of)}${s.note ? ` · ${esc(s.note)}` : ""}</div></div>`).join("")}</div>
+  </section>
+  <div class="grid2">
+    <section class="card"><h2>How far deals get</h2><p class="sub">Deals that reached each stage. The note is the share of the stage before and of all deals booked.</p>
+      ${hbars(reach, { label: (r) => esc(r.step), value: (r) => r.count,
+         note: (r) => { const i = reach.indexOf(r); return i === 0 ? "" : `${pct(ratio(r.count, reach[i - 1].count))} · ${pct(ratio(r.count, r0))}`; } })}</section>
+    <section class="card"><h2>Open deals by stage</h2><p class="sub">Where the open deals sit now.</p>
+      ${d.open_by_stage.length ? hbars(d.open_by_stage, { label: (r) => esc(STAGE[r.stage] ?? r.stage), value: (r) => r.deals, note: (r) => r.acv ? money(r.acv) : "" }) : `<div class="empty">No open deals.</div>`}</section>
+  </div>
+  <section class="card"><h2>Conversion by SDR</h2>${convTable(d.by_sdr, "sdr", "SDR")}</section>
+  <section class="card"><h2>Conversion by list</h2>${convTable(d.by_list, "list_id", "List")}</section>
+  <section class="card"><h2>Deals</h2><p class="sub">Newest first${d.deals.length >= 500 ? " (the latest 500)" : ""}. Dates are Eastern time.</p>
+    <div class="scroll"><table><thead><tr><th>Deal</th><th>SDR</th><th>List</th><th>Stage</th><th>Booked</th><th>Held</th><th>Pilot</th><th>MSA</th><th>Won</th><th class="num">ACV</th><th></th></tr></thead><tbody>
+    ${d.deals.map((x) => `<tr><td>${esc(x.deal_name)}${x.company && x.company !== x.deal_name ? `<div class="muted small">${esc(x.company)}</div>` : ""}</td><td>${esc(x.sdr ?? "–")}</td>
+      <td class="small">${esc(x.list_name ?? x.list_id ?? "–")}</td><td>${esc(STAGE[x.current_stage] ?? x.current_stage)}${x.is_open ? "" : ' <span class="muted small">closed</span>'}</td>
+      <td class="small">${etDay(x.created_at)}</td><td class="small">${etDay(x.demo_completed_at)}</td><td class="small">${etDay(x.pilot_scheduled_at)}</td>
+      <td class="small">${etDay(x.msa_sent_at)}</td><td class="small">${etDay(x.won_at)}</td><td class="num">${money(x.acv)}</td>
+      <td>${x.hubspot_url ? `<a href="${esc(x.hubspot_url)}" target="_blank" rel="noopener">HubSpot</a>` : ""}</td></tr>`).join("")}
+    </tbody></table></div></section>`;
+  return [html, () => {}];
+}
+
+// ---- go -----------------------------------------------------------------------------------------------------------
+const { data: { session } } = await sb.auth.getSession();
+if (session) start(); else showLogin();
+</script>
+</body>
+</html>
