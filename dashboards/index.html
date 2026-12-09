@@ -76,7 +76,8 @@
   .chart text { fill: var(--muted); font-size: 11px; }
   .tip { position: absolute; pointer-events: none; background: var(--text); color: var(--bg); font-size: 12px; padding: 6px 9px; border-radius: 6px;
          white-space: nowrap; display: none; transform: translate(-50%, -105%); z-index: 4; line-height: 1.5; }
-  .hbar { display: grid; grid-template-columns: minmax(120px, 190px) 1fr minmax(120px, 170px); gap: 10px; align-items: center; margin: 6px 0; font-size: 13px; }
+  .hbar { display: grid; grid-template-columns: minmax(120px, 270px) 1fr minmax(110px, 160px); gap: 10px; align-items: center; margin: 6px 0; font-size: 13px; }
+  .hbar > div:first-child { overflow-wrap: anywhere; }
   .hbar .track { height: 16px; }
   .hbar .fill { height: 16px; background: var(--bar); border-radius: 0 4px 4px 0; min-width: 2px; }
   .hbar .v { text-align: right; font-variant-numeric: tabular-nums; }
@@ -139,7 +140,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
 
 const SUPABASE_URL = "https://kojbjhbrpqkrmhtdbnnq.supabase.co";
-const SUPABASE_KEY = "sb_publishable_WH3XbgduktPmzAe7eyGxwQ_4UZBqpRN";   // public by design; dashboard-api checks every request
+const SUPABASE_KEY = "sb_publishable_WH3XbgduktPmzAe7eyGxwQ_4UZBqpRN";   // public by design; dashboard-api decides who sees what
 const sb = createClient(SUPABASE_URL, SUPABASE_KEY);
 
 // ---- helpers ------------------------------------------------------------------------------------------------------
@@ -168,6 +169,9 @@ const niceY = (s) => D(s).toLocaleDateString("en-US", { timeZone: "UTC", month: 
 const STAGE = { demo_scheduled: "Demo scheduled", demo_no_show: "Demo no-show", demo_completed: "Demo completed",
   pilot_scheduled: "Pilot scheduled", pilot_no_show: "Pilot no-show", pilot_completed: "Pilot completed",
   msa_sent: "MSA sent", closed_won: "Contract won", closed_lost: "Closed lost" };
+// a list is named by its list ID: the file name it was dropped in the portal with, minus .csv (list_name is the
+// CSV's source_name column, which repeats across files, e.g. "List 12" for both the calling and sequence files)
+const listName = (r) => r.list_id ?? "No list";
 const LEAD_STAGES = ["Not dialed", "Attempting", "Reached", "Meeting booked", "Wrong number", "Unresponsive"];
 
 function toast(text) {
@@ -243,7 +247,8 @@ async function start() {
     toast(e.message); return;
   }
   $("login").classList.add("hidden"); $("app").classList.remove("hidden");
-  $("who").textContent = meta.me;
+  $("who").textContent = meta.me ?? "";
+  $("signout").classList.toggle("hidden", !meta.me);
   $("synced").textContent = `HubSpot data synced ${ago(meta.synced_at)}`;
   readHash();
   show();
@@ -269,7 +274,7 @@ function renderFilters() {
   const presets = state.tab === "pipeline" ? [["all", "All time"], ...PRESETS.filter(([k]) => !["today", "yesterday"].includes(k))] : PRESETS;
   $("filters").innerHTML = `
     <label>SDR <select id="fSdr"><option value="">All SDRs</option>${meta.sdrs.map((s) => `<option ${s === state.sdr ? "selected" : ""}>${esc(s)}</option>`).join("")}</select></label>
-    <label>List <select id="fList"><option value="">All lists</option>${lists.map((l) => `<option value="${esc(l.list_id)}" ${String(l.list_id) === state.list ? "selected" : ""}>${esc(l.list_name ?? l.list_id)}</option>`).join("")}</select></label>
+    <label>List <select id="fList"><option value="">All lists</option>${lists.map((l) => `<option value="${esc(l.list_id)}" ${String(l.list_id) === state.list ? "selected" : ""}>${esc(listName(l))}</option>`).join("")}</select></label>
     ${hasRange ? `
       <span class="range-note">${state.tab === "pipeline" ? "Deals booked" : "Dates"}</span>
       <div class="seg" role="group" aria-label="Date range">${presets.map(([k, l]) => `<button type="button" data-range="${k}" class="${k === r ? "on" : ""}" aria-pressed="${k === r}">${l}</button>`).join("")}</div>
@@ -425,7 +430,7 @@ function viewSdrs(d, prev, w) {
       <details><summary>Show as a table</summary><table id="wkTable"></table></details></section>
     <section class="card"><h2>SDR by list</h2><p class="sub">Calls in this range, by the list the lead came from.</p>
       ${d.by_list.length ? `<div class="scroll"><table><thead><tr><th>SDR</th><th>List</th><th class="num">Dials</th><th class="num">Connects</th><th class="num">Connect %</th><th class="num">Conv.</th><th class="num">Meetings</th></tr></thead><tbody>
-      ${d.by_list.map((r) => `<tr><td>${esc(r.sdr)}</td><td>${esc(r.list_name ?? r.list_id ?? "No list")}</td><td class="num">${fmt(r.dials)}</td><td class="num">${fmt(r.connects)}</td>
+      ${d.by_list.map((r) => `<tr><td>${esc(r.sdr)}</td><td>${esc(listName(r))}</td><td class="num">${fmt(r.dials)}</td><td class="num">${fmt(r.connects)}</td>
         <td class="num">${pct(r.connect_rate_pct)}</td><td class="num">${fmt(r.conversations)}</td><td class="num">${fmt(r.meetings_booked)}</td></tr>`).join("")}
       </tbody></table></div>` : `<div class="empty">No calls in this range.</div>`}</section>
   </div>`;
@@ -472,7 +477,7 @@ function viewLists(d) {
   const stageOrder = [...LEAD_STAGES.filter((s) => stagesPresent.includes(s)), ...stagesPresent.filter((s) => !LEAD_STAGES.includes(s))];
   const stageColor = (s) => `var(--s${(Math.max(0, [...LEAD_STAGES, ...stagesPresent.filter((x) => !LEAD_STAGES.includes(x))].indexOf(s)) % 8) + 1})`;
   const byList = new Map();
-  d.stages.forEach((s) => { const k = String(s.list_id); const e = byList.get(k) ?? { name: s.list_name ?? s.list_id, total: 0, by: {} }; e.by[s.stage] = s.leads; e.total += s.leads; byList.set(k, e); });
+  d.stages.forEach((s) => { const k = String(s.list_id); const e = byList.get(k) ?? { name: listName(s), total: 0, by: {} }; e.by[s.stage] = s.leads; e.total += s.leads; byList.set(k, e); });
   const funnel = d.funnel, f0 = funnel[0].count;
   const p100 = sb_.filter((l) => l.dials > 0).sort((a, b) => b.meetings_per_100_dials - a.meetings_per_100_dials);
   const html = `
@@ -489,7 +494,7 @@ function viewLists(d) {
       ${hbars(funnel, { label: (r) => esc(r.step), value: (r) => r.count,
          note: (r) => { const i = funnel.indexOf(r); return i === 0 ? "" : `${pct(ratio(r.count, funnel[i - 1].count))} · ${pct(ratio(r.count, f0))} of leads`; } })}</section>
     <section class="card"><h2>Meetings per 100 dials, by list</h2><p class="sub">Lists that have been dialed. Dials in the note.</p>
-      ${p100.length ? hbars(p100, { label: (r) => esc(r.list_name ?? r.list_id), value: (r) => r.meetings_per_100_dials ?? 0, show: (r) => fmt(r.meetings_per_100_dials), note: (r) => `${fmt(r.dials)} dials` }) : `<div class="empty">No list has been dialed yet.</div>`}</section>
+      ${p100.length ? hbars(p100, { label: (r) => esc(listName(r)), value: (r) => r.meetings_per_100_dials ?? 0, show: (r) => fmt(r.meetings_per_100_dials), note: (r) => `${fmt(r.dials)} dials` }) : `<div class="empty">No list has been dialed yet.</div>`}</section>
   </div>
   <section class="card"><h2>Where each list's leads stand</h2><p class="sub">Every lead's furthest step today. Hover a bar for the counts.</p>
     <div class="legend">${stageOrder.map((s) => `<span><i style="background:${stageColor(s)}"></i>${esc(s)}</span>`).join("")}</div>
@@ -503,7 +508,7 @@ function viewLists(d) {
     <div class="scroll"><table><thead><tr><th>List</th><th>SDR</th><th>Delivered</th><th class="num">Leads</th><th class="num">Dialed</th><th class="num">Dials</th><th class="num">Connected</th>
       <th class="num">Connect %</th><th class="num">Conv.</th><th class="num">Meetings</th><th class="num">Meeting %</th><th class="num">Per 100 dials</th><th class="num">Held</th><th class="num">No-shows</th>
       <th class="num">Show rate</th><th class="num">Pilots</th><th class="num">MSAs</th><th class="num">Wins</th><th class="num">Won ACV</th><th class="num">Unresponsive</th></tr></thead><tbody>
-    ${sb_.map((l) => `<tr><td>${esc(l.list_name ?? l.list_id)}</td><td>${esc(l.sdr)}</td><td class="small">${l.delivered_on ? niceY(l.delivered_on) : "–"}</td><td class="num">${fmt(l.leads)}</td>
+    ${sb_.map((l) => `<tr><td>${esc(listName(l))}</td><td>${esc(l.sdr)}</td><td class="small">${l.delivered_on ? niceY(l.delivered_on) : "–"}</td><td class="num">${fmt(l.leads)}</td>
       <td class="num">${fmt(l.leads_dialed)} <span class="muted small">${pct(l.pct_dialed)}</span></td><td class="num">${fmt(l.dials)}</td><td class="num">${fmt(l.leads_connected)}</td><td class="num">${pct(l.connect_rate_pct)}</td>
       <td class="num">${fmt(l.conversations)}</td><td class="num">${fmt(l.meetings_booked)}</td><td class="num">${pct(l.meeting_rate_pct)}</td><td class="num">${fmt(l.meetings_per_100_dials)}</td>
       <td class="num">${fmt(l.meetings_held)}</td><td class="num">${fmt(l.no_shows)}</td><td class="num">${pct(l.show_rate_pct)}</td><td class="num">${fmt(l.pilots_scheduled)}</td>
@@ -526,7 +531,7 @@ function viewPipeline(d, w) {
   const reach = d.reach, r0 = reach[0].count;
   const convTable = (rows, key, head) => `<div class="scroll"><table><thead><tr><th>${head}</th><th class="num">Booked</th><th class="num">Held</th><th class="num">No-shows</th>
       <th class="num">Show rate</th><th class="num">Pilot</th><th class="num">Held → pilot</th><th class="num">MSA</th><th class="num">Pilot → MSA</th><th class="num">Won</th><th class="num">MSA → won</th><th class="num">Booked → won</th></tr></thead><tbody>
-    ${rows.map((r) => `<tr><td>${esc(key === "list_id" ? (r.list_name ?? r.list_id) : r[key])}</td><td class="num">${fmt(r.booked)}</td><td class="num">${fmt(r.held)}</td><td class="num">${fmt(r.no_shows)}</td>
+    ${rows.map((r) => `<tr><td>${esc(key === "list_id" ? listName(r) : r[key])}</td><td class="num">${fmt(r.booked)}</td><td class="num">${fmt(r.held)}</td><td class="num">${fmt(r.no_shows)}</td>
       <td class="num">${pct(r.show_rate_pct)}</td><td class="num">${fmt(r.pilot)}</td><td class="num">${pct(r.pilot_rate_pct)}</td><td class="num">${fmt(r.msa)}</td><td class="num">${pct(r.msa_rate_pct)}</td>
       <td class="num">${fmt(r.won)}</td><td class="num">${pct(r.win_rate_pct)}</td><td class="num">${pct(r.booked_to_won_pct)}</td></tr>`).join("")}</tbody></table></div>`;
   const html = `
@@ -555,7 +560,7 @@ function viewPipeline(d, w) {
   <section class="card"><h2>Deals</h2><p class="sub">Newest first${d.deals.length >= 500 ? " (the latest 500)" : ""}. Dates are Eastern time.</p>
     <div class="scroll"><table><thead><tr><th>Deal</th><th>SDR</th><th>List</th><th>Stage</th><th>Booked</th><th>Held</th><th>Pilot</th><th>MSA</th><th>Won</th><th class="num">ACV</th><th></th></tr></thead><tbody>
     ${d.deals.map((x) => `<tr><td>${esc(x.deal_name)}${x.company && x.company !== x.deal_name ? `<div class="muted small">${esc(x.company)}</div>` : ""}</td><td>${esc(x.sdr ?? "–")}</td>
-      <td class="small">${esc(x.list_name ?? x.list_id ?? "–")}</td><td>${esc(STAGE[x.current_stage] ?? x.current_stage)}${x.is_open ? "" : ' <span class="muted small">closed</span>'}</td>
+      <td class="small">${esc(x.list_id ?? "–")}</td><td>${esc(STAGE[x.current_stage] ?? x.current_stage)}${x.is_open ? "" : ' <span class="muted small">closed</span>'}</td>
       <td class="small">${etDay(x.created_at)}</td><td class="small">${etDay(x.demo_completed_at)}</td><td class="small">${etDay(x.pilot_scheduled_at)}</td>
       <td class="small">${etDay(x.msa_sent_at)}</td><td class="small">${etDay(x.won_at)}</td><td class="num">${money(x.acv)}</td>
       <td>${x.hubspot_url ? `<a href="${esc(x.hubspot_url)}" target="_blank" rel="noopener">HubSpot</a>` : ""}</td></tr>`).join("")}
@@ -564,8 +569,8 @@ function viewPipeline(d, w) {
 }
 
 // ---- go -----------------------------------------------------------------------------------------------------------
-const { data: { session } } = await sb.auth.getSession();
-if (session) start(); else showLogin();
+// open straight away while the dashboards are public (052); the function answers 401 when a login is needed
+start();
 </script>
 </body>
 </html>

@@ -6,7 +6,7 @@ the user in with a Supabase login and asks a Supabase function or Storage for ev
 | Page | Address | Who gets in |
 |---|---|---|
 | Home (`index.html`) | https://dcdaveman1.github.io/LotusPetalAI-GTM-Hub/ | anyone (it's only links) |
-| Dashboards (`dashboards/`) | https://dcdaveman1.github.io/LotusPetalAI-GTM-Hub/dashboards/ | `core.dashboard_viewers` + admins |
+| Dashboards (`dashboards/`) | https://dcdaveman1.github.io/LotusPetalAI-GTM-Hub/dashboards/ | anyone with the link (no login) while the `dashboards_public` switch is on; else `core.dashboard_viewers` + admins |
 | Lead list drop (`list-drop/`) | https://dcdaveman1.github.io/LotusPetalAI-GTM-Hub/list-drop/ | `core.list_uploaders` |
 | Control panel (`control-panel/`) | https://dcdaveman1.github.io/LotusPetalAI-GTM-Hub/control-panel/ | `core.config_admins` |
 
