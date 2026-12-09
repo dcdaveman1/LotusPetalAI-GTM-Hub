@@ -409,8 +409,11 @@ function viewAdmins() {
     <div class="row" style="margin-top:12px"><input type="email" id="newAdmin" placeholder="name@lotuspetal.ai" aria-label="Email of the new admin">
       <input type="text" id="newAdminName" placeholder="Name" aria-label="Name of the new admin"><button type="button" id="addAdmin">Add admin</button></div>
   </section>
-  <section class="card"><h2>Who can see the dashboards</h2>
-    <p class="sub">The sales dashboards (SDRs, Lists, Pipeline) are read-only. Admins can always see them. Each viewer needs a Supabase login too: add the email here, then create the login (Supabase → Authentication → Add user, with Auto Confirm).</p>
+  ${group("Dashboards", `The sales dashboards (SDRs, Lists, Pipeline) are read-only. <a href="../dashboards/" target="_blank" rel="noopener">Open them</a>.`)}
+  <section class="card"><h2>Who can see the dashboards when they need a login</h2>
+    <p class="sub">${data.settings.find((x) => x.setting === "dashboards_public")?.enabled
+      ? "<b>Not in use right now:</b> the dashboards are open to anyone with the link. This list takes over if you switch that off."
+      : "Only these people (and admins) can open the dashboards."} Each viewer needs a Supabase login too: add the email here, then create the login (Supabase → Authentication → Add user, with Auto Confirm).</p>
     <table><thead><tr><th>Email</th><th>Name</th><th>Login</th><th>Added</th><th></th></tr></thead><tbody>
     ${(data.viewers ?? []).map((v) => `<tr><td>${esc(v.email)}</td><td>${esc(v.name)}</td>
       <td>${v.has_login ? pill("ok").replace("Passing", "Can sign in") : pill("warn").replace("Warning", "No login yet")}</td><td class="small">${et(v.added_at)}</td>
