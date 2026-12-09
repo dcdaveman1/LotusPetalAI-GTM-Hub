@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>LotusPetal GTM · Control panel</title>
+<style>
+  :root {
+    color-scheme: light;
+    --bg: #f6f6f4; --surface: #ffffff; --line: #e4e4e0; --text: #191919; --muted: #666666;
+    --accent: #257de0; --accent-ink: #ffffff; --bar: #257de0;
+    --good: #0a8a1f; --warn: #b77900; --bad: #dc3c3d;
+    --good-bg: #e8f6ea; --warn-bg: #fdf3dc; --bad-bg: #fbe6e6;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      color-scheme: dark;
+      --bg: #111111; --surface: #191919; --line: #2c2c2c; --text: #efefef; --muted: #9c9c9c;
+      --accent: #338ced; --bar: #338ced;
+      --good: #0aac23; --warn: #fbb315; --bad: #eb6263;
+      --good-bg: #13261a; --warn-bg: #2b2414; --bad-bg: #2e1717;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); }
+  button, input, select { font: inherit; color: inherit; }
+  button { cursor: pointer; border: 1px solid var(--line); background: var(--surface); border-radius: 6px; padding: 5px 11px; }
+  button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  button:disabled { opacity: .45; cursor: default; }
+  button.link { border: 0; background: none; padding: 0; color: var(--accent); }
+  input[type=number], input[type=text], input[type=email], input[type=password], select {
+    border: 1px solid var(--line); background: var(--surface); border-radius: 6px; padding: 5px 8px; }
+  input[type=number] { width: 84px; }
+  header { display: flex; align-items: center; gap: 12px; padding: 12px 20px; background: var(--surface); border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+  header h1 { font-size: 16px; margin: 0; font-weight: 650; }
+  header .spacer { flex: 1; }
+  header .meta { color: var(--muted); font-size: 12px; }
+  nav { display: flex; gap: 2px; padding: 0 20px; background: var(--surface); border-bottom: 1px solid var(--line); overflow-x: auto; }
+  nav button { border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: none; padding: 10px 12px; color: var(--muted); white-space: nowrap; }
+  nav button.on { color: var(--text); border-bottom-color: var(--accent); font-weight: 600; }
+  main { max-width: 1180px; margin: 0 auto; padding: 20px; }
+  section.card { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; margin-bottom: 16px; }
+  section.card h2 { font-size: 15px; margin: 0 0 4px; }
+  section.card .sub { color: var(--muted); margin: 0 0 12px; font-size: 13px; }
+  .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 16px; }
+  .tile { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
+  .tile .n { font-size: 24px; font-weight: 650; font-variant-numeric: tabular-nums; }
+  .tile .l { color: var(--muted); font-size: 12px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { text-align: left; color: var(--muted); font-weight: 500; padding: 6px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  td { padding: 7px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  tr:last-child td { border-bottom: 0; }
+  .muted { color: var(--muted); }
+  .small { font-size: 12px; }
+  .pill { display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+  .pill.ok { background: var(--good-bg); color: var(--good); }
+  .pill.warn { background: var(--warn-bg); color: var(--warn); }
+  .pill.fail { background: var(--bad-bg); color: var(--bad); }
+  .setting { display: grid; grid-template-columns: minmax(220px, 1.2fr) 2fr; gap: 6px 18px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .setting:last-child { border-bottom: 0; }
+  .setting .name { font-weight: 600; }
+  .setting .help { color: var(--muted); font-size: 12px; grid-column: 1 / -1; margin-top: -2px; }
+  .switch { position: relative; display: inline-block; vertical-align: middle; width: 38px; height: 22px; flex: none; }
+  .switch input { opacity: 0; width: 0; height: 0; }
+  .switch span { position: absolute; inset: 0; background: var(--line); border-radius: 999px; transition: .15s; cursor: pointer; }
+  .switch span::after { content: ""; position: absolute; width: 16px; height: 16px; left: 3px; top: 3px; background: #fff; border-radius: 50%; transition: .15s; }
+  .switch input:checked + span { background: var(--accent); }
+  .switch input:checked + span::after { transform: translateX(16px); }
+  .switch input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+  #toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: var(--text); color: var(--bg); padding: 9px 16px; border-radius: 8px; font-size: 13px; display: none; max-width: 90vw; z-index: 10; }
+  #toast.err { background: var(--bad); color: #fff; }
+  #login { max-width: 360px; margin: 12vh auto; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 26px; }
+  #login h1 { font-size: 18px; margin: 0 0 4px; }
+  #login label { display: block; font-size: 12px; color: var(--muted); margin: 14px 0 4px; }
+  #login input { width: 100%; padding: 8px 10px; }
+  #login button { width: 100%; margin-top: 18px; padding: 9px; }
+  .err-text { color: var(--bad); font-size: 13px; margin-top: 10px; min-height: 18px; }
+  .chart { position: relative; }
+  .chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+  .chart .tip { position: absolute; pointer-events: none; background: var(--text); color: var(--bg); font-size: 12px; padding: 5px 8px; border-radius: 6px; white-space: nowrap; display: none; transform: translate(-50%, -110%); }
+  .hbar { display: grid; grid-template-columns: 170px 1fr 150px; gap: 10px; align-items: center; margin: 5px 0; font-size: 13px; }
+  .hbar .track { height: 14px; background: transparent; }
+  .hbar .fill { height: 14px; background: var(--bar); border-radius: 0 4px 4px 0; min-width: 2px; }
+  details summary { cursor: pointer; color: var(--accent); font-size: 12px; }
+  pre { white-space: pre-wrap; word-break: break-word; font-size: 11px; background: var(--bg); padding: 8px; border-radius: 6px; margin: 6px 0 0; }
+  .rule-head { display: flex; align-items: baseline; gap: 10px; margin: 18px 0 6px; }
+  .rule-head:first-of-type { margin-top: 4px; }
+  .rule-head h3 { margin: 0; font-size: 14px; }
+  td input[type=text] { width: 100%; min-width: 180px; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+<div id="login" class="hidden">
+  <h1>GTM control panel</h1>
+  <div class="muted small">LotusPetal AI · sign in with your Supabase login</div>
+  <form id="loginForm">
+    <label for="email">Email</label>
+    <input id="email" type="email" autocomplete="username" required>
+    <label for="password">Password</label>
+    <input id="password" type="password" autocomplete="current-password" required>
+    <button class="primary" type="submit">Sign in</button>
+    <div class="err-text" id="loginErr"></div>
+  </form>
+</div>
+
+<div id="app" class="hidden">
+  <header>
+    <h1>LotusPetal GTM · Control panel</h1>
+    <span id="overall"></span>
+    <span class="spacer"></span>
+    <span class="meta" id="refreshed"></span>
+    <button id="refresh" type="button">Refresh</button>
+    <span class="meta" id="who"></span>
+    <button id="signout" type="button" class="link">Sign out</button>
+  </header>
+  <nav id="tabs"></nav>
+  <main id="view"></main>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script type="module">
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
+
+const SUPABASE_URL = "https://kojbjhbrpqkrmhtdbnnq.supabase.co";
+const SUPABASE_KEY = "sb_publishable_WH3XbgduktPmzAe7eyGxwQ_4UZBqpRN";   // public by design; every read and change is checked by config-api
+const sb = createClient(SUPABASE_URL, SUPABASE_KEY);
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const fmt = (n) => n === null || n === undefined ? "–" : Number(n).toLocaleString("en-US");
+const et = (iso, withDay = true) => !iso ? "–" : new Date(iso).toLocaleString("en-US", { timeZone: "America/New_York",
+  ...(withDay ? { month: "short", day: "numeric" } : {}), hour: "numeric", minute: "2-digit" }) + " ET";
+const ago = (iso) => {
+  if (!iso) return "never";
+  const m = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
+  return m < 1 ? "just now" : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`;
+};
+const STATUS = { ok: ["ok", "✓", "Passing"], warn: ["warn", "!", "Warning"], fail: ["fail", "✕", "Failing"],
+                 error: ["fail", "✕", "Error"], lost: ["fail", "✕", "No answer"], running: ["warn", "…", "Running"],
+                 success: ["ok", "✓", "Passed"], failure: ["fail", "✕", "Failed"], cancelled: ["warn", "!", "Cancelled"] };
+const pill = (s) => { const [c, i, l] = STATUS[s] ?? ["warn", "?", s]; return `<span class="pill ${c}"><span aria-hidden="true">${i}</span>${esc(l)}</span>`; };
+const RULE_NAMES = { demo_no_show: "Demo No Show", pilot_no_show: "Pilot no show", closed_lost: "Closed / Not Moving Ahead" };
+const KIND = { alert: "Reminder (Teams card + tasks)", exit: "Exit", record: "Recorded in the closed bucket", archive: "Off the board" };
+
+let data = null, tab = location.hash.slice(1) || "health";
+const TABS = [["health", "Health"], ["metrics", "Metrics"], ["rules", "Rules"], ["teams", "Teams"], ["log", "Change log & runs"], ["admins", "Admins"]];
+
+function toast(text, isErr = false) {
+  const t = $("toast"); t.textContent = text; t.className = isErr ? "err" : ""; t.style.display = "block";
+  clearTimeout(t._h); t._h = setTimeout(() => (t.style.display = "none"), isErr ? 7000 : 3000);
+}
+
+async function api(action, body = {}) {
+  const { data: out, error } = await sb.functions.invoke("config-api", { body: { action, ...body } });
+  if (error) {
+    let m = error.message;
+    try { const j = await error.context.json(); m = j.error ?? m; } catch (_) { /* keep the message */ }
+    throw new Error(m);
+  }
+  return out;
+}
+
+async function load(quiet = false) {
+  try {
+    data = await api("overview");
+    $("who").textContent = data.me.email;
+    $("refreshed").textContent = `Updated ${et(data.generated_at, false)}`;
+    const f = data.health.filter((h) => h.status === "fail").length, w = data.health.filter((h) => h.status === "warn").length;
+    $("overall").innerHTML = f ? pill("fail").replace("Failing", `${f} failing`) : w ? pill("warn").replace("Warning", `${w} warning${w > 1 ? "s" : ""}`) : pill("ok").replace("Passing", "All passing");
+    render();
+  } catch (e) {
+    if (/admin|Sign in/.test(e.message)) { await sb.auth.signOut(); showLogin(e.message); }
+    else if (!quiet) toast(e.message, true);
+  }
+}
+
+function render() {
+  $("tabs").innerHTML = TABS.map(([k, l]) => `<button type="button" data-tab="${k}" class="${k === tab ? "on" : ""}">${l}</button>`).join("");
+  const v = $("view");
+  v.innerHTML = ({ health: viewHealth, metrics: viewMetrics, rules: viewRules, teams: viewTeams, log: viewLog, admins: viewAdmins }[tab] ?? viewHealth)();
+  if (tab === "metrics") drawCharts();
+}
+
+// ---- Health -------------------------------------------------------------------------------------------------------
+function viewHealth() {
+  const h = data.health, by = (s) => h.filter((x) => x.status === s).length;
+  const last = h.reduce((m, x) => x.last_checked > m ? x.last_checked : m, "");
+  const areas = [...new Set(h.map((x) => x.area))];
+  const rec = data.reconciliation;
+  return `
+  <div class="tiles">
+    <div class="tile"><div class="n">${by("fail")}</div><div class="l">Failing checks</div></div>
+    <div class="tile"><div class="n">${by("warn")}</div><div class="l">Warnings</div></div>
+    <div class="tile"><div class="n">${by("ok")}</div><div class="l">Passing</div></div>
+    <div class="tile"><div class="n" style="font-size:16px;padding-top:6px">${ago(last)}</div><div class="l">Last health check (every 15 min)</div></div>
+  </div>
+  <section class="card">
+    <div class="row" style="justify-content:space-between"><div><h2>Checks</h2>
+      <p class="sub">Failing checks post to GTM Alerts when they start, every few hours while they last, and when they recover. Warnings only show here and in the daily summary.</p></div>
+      <div class="row"><button type="button" data-run="check">Run checks now</button><button type="button" data-run="reconcile">Compare with HubSpot now</button><button type="button" data-run="summary">Post daily summary now</button></div></div>
+    <table><thead><tr><th>Status</th><th>Check</th><th>Detail</th><th>Since</th></tr></thead><tbody>
+    ${areas.map((a) => `<tr><td colspan="4" class="muted small" style="padding-top:12px"><b>${esc(a)}</b></td></tr>` +
+      h.filter((x) => x.area === a).map((x) => `<tr><td>${pill(x.status)}</td><td>${esc(x.label)}</td><td>${esc(x.detail)}</td><td class="muted small">${et(x.since)}</td></tr>`).join("")).join("")}
+    </tbody></table>
+  </section>
+  <section class="card"><h2>Scheduled jobs</h2><p class="sub">Every run is logged with the function's answer (Change log &amp; runs tab).</p>
+    <table><thead><tr><th>Job</th><th>Schedule</th><th class="num">Runs, 24 h</th><th class="num">Failed, 24 h</th><th>Last run</th><th>Last result</th></tr></thead><tbody>
+    ${data.jobs.map((j) => `<tr><td>${esc(j.label)} <span class="muted small">${esc(j.job)}</span></td><td class="small">${j.active ? `every ${j.every_min} min` : "<b>paused</b>"}</td>
+      <td class="num">${fmt(j.runs_24h)}</td><td class="num">${fmt(j.errors_24h)}</td><td class="small">${ago(j.last_run)}</td><td>${j.last_status ? pill(j.last_status) : "–"}</td></tr>`).join("")}
+    </tbody></table></section>
+  <section class="card"><h2>HubSpot comparison</h2>
+    <p class="sub">${rec.run ? `Ran ${et(rec.run.started_at)}. ${rec.run.error ? `<b>Failed:</b> ${esc(rec.run.error)}` : `${rec.run.mismatches} difference(s).`} Counts deals per stage, list contacts per owner, segment sizes and yesterday's calls in both places.` : "Not run yet. It runs once a day."}</p>
+    ${rec.results.length ? `<table><thead><tr><th></th><th>What</th><th class="num">HubSpot</th><th class="num">Database</th><th class="num">Allowed gap</th></tr></thead><tbody>
+      ${rec.results.map((r) => `<tr><td>${pill(r.ok ? "ok" : "warn")}</td><td>${esc(r.label)} <span class="muted small">${esc(r.check_name.replaceAll("_", " "))}</span></td>
+        <td class="num">${fmt(r.hubspot)}</td><td class="num">${fmt(r.database)}</td><td class="num">${fmt(r.tolerance)}</td></tr>`).join("")}</tbody></table>` : ""}
+  </section>
+  <section class="card"><h2>dbt checks</h2><p class="sub">The data tests run by GitHub Actions every morning and on every pull request.</p>
+    ${data.dbt.length ? `<table><thead><tr><th>Result</th><th>Trigger</th><th>When</th><th></th></tr></thead><tbody>
+      ${data.dbt.map((d) => `<tr><td>${pill(d.status)}</td><td>${esc(d.event)}</td><td class="small">${et(d.recorded_at)}</td><td>${d.run_url ? `<a href="${esc(d.run_url)}" target="_blank" rel="noopener">Open run</a>` : ""}</td></tr>`).join("")}</tbody></table>`
+      : `<p class="muted">No dbt run logged yet. The next scheduled run is 6:17 AM ET.</p>`}</section>
+  <section class="card"><h2>Recent changes of status</h2>
+    <table><thead><tr><th>When</th><th>Check</th><th>Change</th><th>Detail</th></tr></thead><tbody>
+    ${data.events.map((e) => `<tr><td class="small">${et(e.at)}</td><td class="small">${esc(e.check_key)}</td><td>${e.from_status ? pill(e.from_status) + " → " : ""}${pill(e.to_status)}${e.alerted ? ' <span class="muted small">posted</span>' : ""}</td><td class="small">${esc(e.detail)}</td></tr>`).join("")}
+    </tbody></table></section>`;
+}
+
+// ---- Metrics ------------------------------------------------------------------------------------------------------
+function viewMetrics() {
+  const m = data.metrics, act = m.activity, last7 = act.slice(-7);
+  const sum = (k, rows) => rows.reduce((s, r) => s + (r[k] ?? 0), 0);
+  const dials = sum("dials", last7), connects = sum("connects", last7);
+  const s = m.system;
+  const maxDeals = Math.max(1, ...m.pipeline.map((p) => p.deals));
+  return `
+  <div class="tiles">
+    <div class="tile"><div class="n">${fmt(dials)}</div><div class="l">Dials, last 7 days</div></div>
+    <div class="tile"><div class="n">${fmt(connects)}</div><div class="l">Connects (${dials ? Math.round(connects / dials * 100) : 0}% of dials)</div></div>
+    <div class="tile"><div class="n">${fmt(sum("conversations", last7))}</div><div class="l">Conversations</div></div>
+    <div class="tile"><div class="n">${fmt(sum("meetings_booked", last7))}</div><div class="l">Meetings booked</div></div>
+  </div>
+  <section class="card"><h2>Dials per day</h2><p class="sub">Last 14 days, all SDRs. Hover a bar for the day's numbers.</p>
+    <div class="chart" id="dialsChart"></div>
+    <details style="margin-top:8px"><summary>Show as a table</summary>
+      <table><thead><tr><th>Day</th><th class="num">Dials</th><th class="num">Connects</th><th class="num">Conversations</th><th class="num">Meetings booked</th></tr></thead><tbody>
+      ${act.map((a) => `<tr><td>${esc(a.day)}</td><td class="num">${fmt(a.dials)}</td><td class="num">${fmt(a.connects)}</td><td class="num">${fmt(a.conversations)}</td><td class="num">${fmt(a.meetings_booked)}</td></tr>`).join("")}
+      </tbody></table></details></section>
+  <section class="card"><h2>SDRs, last 7 days</h2>
+    <table><thead><tr><th>SDR</th><th class="num">Dials</th><th class="num">Connects</th><th class="num">Conversations</th><th class="num">Meetings booked</th></tr></thead><tbody>
+    ${m.sdrs.map((r) => `<tr><td>${esc(r.sdr ?? "Unassigned")}</td><td class="num">${fmt(r.dials)}</td><td class="num">${fmt(r.connects)}</td><td class="num">${fmt(r.conversations)}</td><td class="num">${fmt(r.meetings_booked)}</td></tr>`).join("")}
+    </tbody></table></section>
+  <section class="card"><h2>Pipeline by stage</h2><p class="sub">Outbound Sales deals now; the number is all deals in the stage, the note how many are on the active board.</p>
+    ${m.pipeline.map((p) => `<div class="hbar"><div>${esc(p.stage)}</div><div class="track"><div class="fill" style="width:${p.deals / maxDeals * 100}%"></div></div>
+      <div class="num" style="text-align:right"><b>${fmt(p.deals)}</b> <span class="muted small">${p.deals !== p.on_board ? fmt(p.on_board) + " on board" : ""}</span></div></div>`).join("")}
+  </section>
+  <section class="card"><h2>Lists</h2>
+    <table><thead><tr><th>List</th><th>SDR</th><th>Delivered</th><th class="num">Leads</th><th class="num">Dialed</th><th class="num">Meetings</th><th class="num">Dropped (no answer)</th></tr></thead><tbody>
+    ${m.lists.map((l) => `<tr><td>${esc(l.list_name)}</td><td>${esc(l.sdr)}</td><td class="small">${esc(l.delivered_on)}</td><td class="num">${fmt(l.leads)}</td>
+      <td class="num">${fmt(l.leads_dialed)} <span class="muted small">${l.pct_dialed ?? 0}%</span></td><td class="num">${fmt(l.meetings_booked)}</td><td class="num">${fmt(l.unresponsive_leads)}</td></tr>`).join("")}
+    </tbody></table></section>
+  <section class="card"><h2>The system, last 7 days</h2>
+    <table><tbody>
+      <tr><td>Writes to HubSpot</td><td class="num">${fmt(s.hubspot_writes_7d)}${s.hubspot_write_errors_7d ? ` <span class="pill fail">${s.hubspot_write_errors_7d} failed</span>` : ""}</td></tr>
+      <tr><td>Pipeline cards posted to Teams</td><td class="num">${fmt(s.pipeline_cards_7d)}</td></tr>
+      <tr><td>No-show reminders sent</td><td class="num">${fmt(s.reminders_7d)}</td></tr>
+      <tr><td>Rule steps scheduled</td><td class="num">${fmt(s.steps_pending)}</td></tr>
+      <tr><td>No Shows redial: dialing / waiting for a phone</td><td class="num">${fmt(s.redial_dialing)} / ${fmt(s.redial_no_phone)}</td></tr>
+      <tr><td>Closed bucket (open)</td><td class="num">${fmt(s.closed_bucket_open)}</td></tr>
+      <tr><td>Cards in today's never-idle digest</td><td class="num">${fmt(s.stale_cards)}</td></tr>
+    </tbody></table></section>`;
+}
+
+function drawCharts() {
+  const el = $("dialsChart"); if (!el) return;
+  // every one of the last 14 days (ET), with zeros for days nobody dialed
+  const byDay = new Map(data.metrics.activity.map((a) => [a.day, a]));
+  const today = new Date(new Date().toLocaleString("en-US", { timeZone: "America/New_York" }));
+  const rows = Array.from({ length: 14 }, (_, k) => {
+    const d = new Date(today); d.setDate(today.getDate() - 13 + k);
+    const day = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    return byDay.get(day) ?? { day, dials: 0, connects: 0, conversations: 0, meetings_booked: 0 };
+  });
+  const W = 760, H = 190, L = 40, B = 26, T = 8, n = rows.length, max = Math.max(1, ...rows.map((r) => r.dials));
+  const step = Math.pow(10, Math.floor(Math.log10(max))), top = Math.ceil(max / step) * step;
+  const bw = (W - L) / n, y = (v) => T + (H - T - B) * (1 - v / top);
+  const ticks = [0, top / 2, top];
+  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Dials per day, last 14 days">
+    ${ticks.map((t) => `<line x1="${L}" x2="${W}" y1="${y(t)}" y2="${y(t)}" stroke="var(--line)"/>
+      <text x="${L - 6}" y="${y(t) + 4}" text-anchor="end" font-size="11" fill="var(--muted)">${fmt(t)}</text>`).join("")}
+    ${rows.map((r, i) => { const x = L + i * bw + 2, w = Math.max(2, bw - 4), h = Math.max(0, y(0) - y(r.dials));
+      return `<path d="M${x},${y(0)} v${-Math.max(0, h - 4)} q0,-4 4,-4 h${w - 8} q4,0 4,4 v${Math.max(0, h - 4)} z" fill="var(--bar)" ${h < 4 ? 'opacity="0"' : ""}/>
+      <rect x="${L + i * bw}" y="${T}" width="${bw}" height="${H - T - B}" fill="transparent" data-i="${i}"/>
+      ${i % 2 === n % 2 ? "" : `<text x="${L + i * bw + bw / 2}" y="${H - 8}" text-anchor="middle" font-size="11" fill="var(--muted)">${r.day.slice(5)}</text>`}`; }).join("")}
+  </svg><div class="tip"></div>`;
+  const tip = el.querySelector(".tip");
+  el.querySelectorAll("rect[data-i]").forEach((r) => {
+    r.addEventListener("mouseenter", () => {
+      const d = rows[r.dataset.i], box = el.getBoundingClientRect(), rb = r.getBoundingClientRect();
+      tip.innerHTML = `<b>${esc(d.day)}</b> · ${fmt(d.dials)} dials · ${fmt(d.connects)} connects · ${fmt(d.meetings_booked)} booked`;
+      tip.style.left = `${rb.left - box.left + rb.width / 2}px`; tip.style.top = `${y(d.dials) / H * box.height}px`; tip.style.display = "block";
+    });
+    r.addEventListener("mouseleave", () => (tip.style.display = "none"));
+  });
+}
+
+// ---- Rules --------------------------------------------------------------------------------------------------------
+function settingRow(s) {
+  const id = `s_${s.setting}`;
+  const sw = ["switch", "switch_number"].includes(s.kind)
+    ? `<label class="switch" title="${s.enabled ? "On" : "Off"}"><input type="checkbox" data-setting="${s.setting}" ${s.enabled ? "checked" : ""} aria-label="${esc(s.label)}"><span></span></label>` : "";
+  const num = ["number", "switch_number"].includes(s.kind)
+    ? `<input type="number" id="${id}" value="${s.value ?? ""}" min="${s.min_value ?? ""}" max="${s.max_value ?? ""}" step="1" aria-label="${esc(s.label)}">
+       <span class="muted small">${esc(s.unit ?? "")}</span> <button type="button" data-save-setting="${s.setting}" disabled>Save</button>` : "";
+  const extra = s.setting === "pipeline_rules" && s.value ? `<span class="muted small">live since ${et(new Date(Number(s.value) * 1000).toISOString())}</span>` : "";
+  return `<div class="setting"><div class="name">${esc(s.label ?? s.setting)}</div><div class="row">${sw}${num}${extra}</div>
+    ${s.help ? `<div class="help">${esc(s.help)}</div>` : ""}</div>`;
+}
+const group = (name, sub = "") => {
+  const rows = data.settings.filter((s) => (s.grp ?? "Other") === name);
+  return rows.length ? `<section class="card"><h2>${esc(name)}</h2>${sub ? `<p class="sub">${sub}</p>` : ""}${rows.map(settingRow).join("")}</section>` : "";
+};
+
+function viewRules() {
+  const rules = [...new Set(data.schedule.map((s) => s.rule))];
+  return `
+  ${group("Dialing rules", "When a lead drops off its list segment (and, with the same numbers, a contact off the No Shows redial).")}
+  ${group("Lead lists")}
+  ${group("HubSpot updates")}
+  ${group("Pipeline rules", "Switches and the never-idle digest. The step-by-step schedule is below.")}
+  <section class="card"><h2>Pipeline rule schedule</h2>
+    <p class="sub">Days count from when the card entered the stage. Reminders on a weekend go out Monday 9:00 ET. Changing a day re-times the steps already scheduled; you'll see how many would go out at once before it saves.</p>
+    ${rules.map((r) => `
+      <div class="rule-head"><h3>${esc(RULE_NAMES[r] ?? r)}</h3></div>
+      <table><thead><tr><th>Day</th><th>What happens</th><th>Label (card title and task name)</th><th>On</th><th class="num">Scheduled</th><th class="num">Done, 30 d</th><th></th></tr></thead><tbody>
+      ${data.schedule.filter((s) => s.rule === r).map((s) => {
+        const key = `${s.rule}|${s.step}`, ro = s.kind === "record";
+        return `<tr data-step="${key}">
+          <td><input type="number" class="d" value="${s.days}" min="0" max="365" step="1" ${ro ? "disabled" : ""} aria-label="Day"></td>
+          <td class="small">${esc(KIND[s.kind] ?? s.kind)}</td>
+          <td><input type="text" class="lbl" value="${esc(s.label)}" maxlength="120" aria-label="Label"></td>
+          <td>${s.kind === "alert" ? `<label class="switch"><input type="checkbox" class="en" ${s.enabled ? "checked" : ""} aria-label="Step on"><span></span></label>` : '<span class="muted small">always</span>'}</td>
+          <td class="num">${fmt(s.pending)}</td><td class="num">${fmt(s.done_30d)}</td>
+          <td style="white-space:nowrap"><button type="button" data-save-step="${key}" disabled>Save</button>
+            ${s.kind === "alert" ? ` <button type="button" class="link" data-del-step="${key}">Remove</button>` : ""}</td></tr>`; }).join("")}
+      </tbody></table>
+      ${["demo_no_show", "pilot_no_show"].includes(r) ? `<div class="row" style="margin-top:8px"><span class="small muted">Add a reminder on day</span>
+        <input type="number" min="0" max="365" step="1" data-add-days="${r}" aria-label="Day of the new reminder">
+        <input type="text" placeholder="Label, e.g. Demo no-show, 4 days: try again" data-add-label="${r}" style="min-width:280px" aria-label="Label of the new reminder">
+        <button type="button" data-add-step="${r}">Add</button></div>` : ""}`).join("")}
+  </section>
+  ${group("Monitoring", "Alerts, the daily summary and the HubSpot comparison. Where they post is on the Teams tab.")}
+  ${group("Other")}`;
+}
+
+// ---- Teams --------------------------------------------------------------------------------------------------------
+function viewTeams() {
+  const ch = data.channels;
+  return `
+  <section class="card"><h2>Chats</h2>
+    <p class="sub">Each chat's webhook URL is a Supabase secret, so it never appears here. To change one: Supabase → Edge Functions → Secrets, then send a test.</p>
+    <table><thead><tr><th>Chat</th><th>Secret</th><th>Webhook</th><th>Used for</th><th></th></tr></thead><tbody>
+    ${ch.map((c) => `<tr><td><b>${esc(c.label)}</b></td><td class="small"><code>${esc(c.secret_name)}</code></td>
+      <td>${c.secret_set ? pill("ok").replace("Passing", "Set") : pill("fail").replace("Failing", "Missing")}</td>
+      <td class="small">${esc(data.actions.filter((a) => a.channel === c.channel && a.enabled).map((a) => a.label).join(", ") || "nothing")}</td>
+      <td><button type="button" data-test="${c.channel}" ${c.secret_set ? "" : "disabled"}>Send test</button></td></tr>`).join("")}
+    </tbody></table></section>
+  ${group("Teams")}
+  <section class="card"><h2>What gets posted where</h2>
+    <p class="sub">Switch a post off, or send it to another chat. Takes effect on the next run (within 10 minutes).</p>
+    <table><thead><tr><th>On</th><th>Post</th><th>Sent by</th><th>Chat</th></tr></thead><tbody>
+    ${data.actions.map((a) => `<tr><td><label class="switch"><input type="checkbox" data-action="${a.action}" ${a.enabled ? "checked" : ""} aria-label="${esc(a.label)}"><span></span></label></td>
+      <td><b>${esc(a.label)}</b>${a.description ? `<div class="muted small">${esc(a.description)}</div>` : ""}</td>
+      <td class="small muted">${esc(a.source)}</td>
+      <td><select data-channel="${a.action}" aria-label="Chat for ${esc(a.label)}">${ch.map((c) => `<option value="${c.channel}" ${c.channel === a.channel ? "selected" : ""}>${esc(c.label)}</option>`).join("")}</select></td></tr>`).join("")}
+    </tbody></table></section>`;
+}
+
+// ---- Log ----------------------------------------------------------------------------------------------------------
+const show = (v) => v === null || v === undefined ? "–" : typeof v === "object" ? Object.entries(v).map(([k, x]) => `${k}: ${x}`).join(", ") : String(v);
+function viewLog() {
+  return `
+  <section class="card"><h2>Changes</h2><p class="sub">Every change made here: who, when, before and after.</p>
+    ${data.changes.length ? `<table><thead><tr><th>When</th><th>Who</th><th>What</th><th>Before</th><th>After</th><th>Note</th></tr></thead><tbody>
+    ${data.changes.map((c) => `<tr><td class="small">${et(c.changed_at)}</td><td class="small">${esc(c.changed_by)}</td><td>${esc(c.object.replace("_", " "))}: <b>${esc(c.key)}</b></td>
+      <td class="small">${esc(show(c.old_value))}</td><td class="small">${esc(show(c.new_value))}</td><td class="small muted">${esc(c.note)}</td></tr>`).join("")}
+    </tbody></table>` : '<p class="muted">No changes yet.</p>'}</section>
+  <section class="card"><h2>Recent runs</h2><p class="sub">The last 60 scheduled runs and what each function answered.</p>
+    <table><thead><tr><th>When</th><th>Job</th><th>Result</th><th>Detail</th></tr></thead><tbody>
+    ${data.runs.map((r) => `<tr><td class="small">${et(r.requested_at)}</td><td class="small">${esc(r.job)}</td><td>${pill(r.status)}</td>
+      <td class="small">${r.error ? esc(r.error) : ""}${r.result ? `<details><summary>answer</summary><pre>${esc(r.result)}</pre></details>` : ""}</td></tr>`).join("")}
+    </tbody></table></section>`;
+}
+
+// ---- Admins -------------------------------------------------------------------------------------------------------
+function viewAdmins() {
+  return `
+  <section class="card"><h2>Who can use this panel</h2>
+    <p class="sub">Admins sign in with their Supabase login. To add someone, create their login first (Supabase → Authentication → Add user, with Auto Confirm), then add their email here.</p>
+    <table><thead><tr><th>Email</th><th>Name</th><th>Added</th><th></th></tr></thead><tbody>
+    ${data.admins.map((a) => `<tr><td>${esc(a.email)}</td><td>${esc(a.name)}</td><td class="small">${et(a.added_at)}</td>
+      <td>${a.email === data.me.email ? '<span class="muted small">you</span>' : `<button type="button" class="link" data-remove-admin="${esc(a.email)}">Remove</button>`}</td></tr>`).join("")}
+    </tbody></table>
+    <div class="row" style="margin-top:12px"><input type="email" id="newAdmin" placeholder="name@lotuspetal.ai" aria-label="Email of the new admin">
+      <input type="text" id="newAdminName" placeholder="Name" aria-label="Name of the new admin"><button type="button" id="addAdmin">Add admin</button></div>
+  </section>`;
+}
+
+// ---- events -------------------------------------------------------------------------------------------------------
+async function act(fn, ok) {
+  try { const r = await fn(); if (ok) toast(typeof ok === "function" ? ok(r) : ok); await load(true); }
+  catch (e) { toast(e.message, true); render(); }
+}
+
+$("view").addEventListener("input", (e) => {
+  const t = e.target;
+  if (t.type === "number" && t.id?.startsWith("s_")) document.querySelector(`[data-save-setting="${t.id.slice(2)}"]`).disabled = false;
+  const tr = t.closest("tr[data-step]");
+  if (tr) tr.querySelector("[data-save-step]").disabled = false;
+});
+
+$("view").addEventListener("change", (e) => {
+  const t = e.target;
+  if (t.dataset.setting) {
+    const s = data.settings.find((x) => x.setting === t.dataset.setting);
+    if (!confirm(`${t.checked ? "Turn on" : "Turn off"} "${s.label}"?`)) { t.checked = !t.checked; return; }
+    act(() => api("set_setting", { setting: s.setting, enabled: t.checked }), `${s.label}: ${t.checked ? "on" : "off"}`);
+  } else if (t.dataset.action) {
+    act(() => api("set_teams_action", { action: t.dataset.action, enabled: t.checked }), `${t.checked ? "On" : "Off"}`);
+  } else if (t.dataset.channel) {
+    act(() => api("set_teams_action", { action: t.dataset.channel, channel: t.value }), "Chat changed");
+  }
+});
+
+$("view").addEventListener("click", async (e) => {
+  const b = e.target.closest("button"); if (!b) return;
+  if (b.dataset.saveSetting) {
+    const s = data.settings.find((x) => x.setting === b.dataset.saveSetting), v = Number($(`s_${s.setting}`).value);
+    if (!confirm(`Change "${s.label}" from ${s.value} to ${v}${s.unit ? " " + s.unit : ""}?`)) return;
+    b.disabled = true;
+    act(() => api("set_setting", { setting: s.setting, value: v }), `${s.label}: ${v}`);
+  } else if (b.dataset.saveStep) {
+    const [rule, step] = b.dataset.saveStep.split("|"), tr = b.closest("tr"), s = data.schedule.find((x) => x.rule === rule && x.step === step);
+    const body = { rule, step }, days = Number(tr.querySelector(".d").value), label = tr.querySelector(".lbl").value, en = tr.querySelector(".en");
+    if (days !== s.days) body.days = days;
+    if (label !== s.label) body.label = label;
+    if (en && en.checked !== s.enabled) body.enabled = en.checked;
+    try {
+      if (body.days !== undefined) {
+        const p = await api("preview_rule_step", { rule, step, days });
+        if (!confirm(`Move "${s.label}" from day ${s.days} to day ${days}?\n\n${p.pending} scheduled step(s) will be re-timed` +
+                     (p.due_now ? `, and ${p.due_now} of them become due now and go out within 10 minutes.` : "."))) return;
+      } else if (body.enabled === false && !confirm(`Switch off "${s.label}"? Its ${s.pending} scheduled step(s) are skipped.`)) return;
+      b.disabled = true;
+      act(() => api("set_rule_step", body), (r) => `Saved${r.retimed ? `, ${r.retimed} re-timed` : ""}${r.skipped ? `, ${r.skipped} skipped` : ""}`);
+    } catch (err) { toast(err.message, true); }
+  } else if (b.dataset.delStep) {
+    const [rule, step] = b.dataset.delStep.split("|"), s = data.schedule.find((x) => x.rule === rule && x.step === step);
+    if (!confirm(`Remove the reminder "${s.label}"? Its ${s.pending} scheduled step(s) are skipped.`)) return;
+    act(() => api("delete_rule_step", { rule, step }), "Removed");
+  } else if (b.dataset.addStep) {
+    const r = b.dataset.addStep, days = document.querySelector(`[data-add-days="${r}"]`).value, label = document.querySelector(`[data-add-label="${r}"]`).value;
+    if (days === "") return toast("Enter the day", true);
+    act(() => api("add_rule_step", { rule: r, days: Number(days), label }), "Reminder added");
+  } else if (b.dataset.test) {
+    act(() => api("test_teams", { channel: b.dataset.test }), "Test posted. Check the chat.");
+  } else if (b.dataset.run) {
+    b.disabled = true; b.textContent = "Running…";
+    act(() => api("run_health", { what: b.dataset.run }), (r) => r?.ok === false ? `Failed: ${r.error}` : "Done");
+  } else if (b.id === "addAdmin") {
+    act(() => api("set_admin", { email: $("newAdmin").value, name: $("newAdminName").value, add: true }), "Admin added");
+  } else if (b.dataset.removeAdmin) {
+    if (!confirm(`Remove ${b.dataset.removeAdmin} as an admin?`)) return;
+    act(() => api("set_admin", { email: b.dataset.removeAdmin, add: false }), "Removed");
+  }
+});
+
+$("tabs").addEventListener("click", (e) => {
+  const b = e.target.closest("button[data-tab]"); if (!b) return;
+  tab = b.dataset.tab; history.replaceState(null, "", `#${tab}`); render();
+});
+window.addEventListener("hashchange", () => { const t = location.hash.slice(1); if (data && TABS.some(([k]) => k === t)) { tab = t; render(); } });
+$("refresh").addEventListener("click", () => load());
+$("signout").addEventListener("click", async () => { await sb.auth.signOut(); showLogin(); });
+
+function showLogin(err = "") { $("app").classList.add("hidden"); $("login").classList.remove("hidden"); $("loginErr").textContent = err; }
+function showApp() { $("login").classList.add("hidden"); $("app").classList.remove("hidden"); }
+
+$("loginForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  $("loginErr").textContent = "";
+  const { error } = await sb.auth.signInWithPassword({ email: $("email").value.trim(), password: $("password").value });
+  if (error) { $("loginErr").textContent = error.message; return; }
+  showApp(); load();
+});
+
+const { data: { session } } = await sb.auth.getSession();
+if (session) { showApp(); load(); } else showLogin();
+setInterval(() => { if (!document.hidden && session !== undefined && !$("app").classList.contains("hidden")) load(true); }, 120000);
+</script>
+</body>
+</html>
